@@ -360,9 +360,9 @@ class WaitingCallsTest {
                 assertThat(at(answer, "result", "isError")).isEqualTo(true);
                 assertThat(at(answer, "result", "structuredContent", "key")).isEqualTo("daemon-timeout");
                 assertThat(at(answer, "result", "structuredContent", "parameters", "timeoutSeconds"))
-                        .isEqualTo("660");
+                        .isEqualTo("1860");
                 assertThat((String) at(answer, "result", "content", 0, "text"))
-                        .contains("The daemon did not answer within 660 seconds");
+                        .contains("The daemon did not answer within 1860 seconds");
                 release.countDown();
             }
         }

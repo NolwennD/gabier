@@ -20,12 +20,13 @@ import java.util.function.LongSupplier;
 record Pacing(Ticker ticker, LongSupplier nanoClock, Duration interval, Duration bound, Duration statusLimit) {
 
     /**
-     * How long a call waits for the daemon at most. The daemon gives up on its own: jdtls has five minutes to start
-     * (all its waits together), then each request to it five minutes, and the cli twenty seconds to find the daemon
-     * listening. The bound is above the sum, so that the refusal of the daemon, which says what went wrong, arrives
-     * first; this one only catches a daemon that does not answer at all.
+     * How long a call waits for the daemon at most. The daemon gives up on its own: jdtls has fifteen minutes to start
+     * (all its waits together), then each request to it fifteen minutes, and the cli twenty seconds to find the daemon
+     * listening (the defaults of the daemon: {@code GABIER_START_TIMEOUT} can raise the first two, which this bound
+     * does not follow). The bound is above the sum, so that the refusal of the daemon, which says what went wrong,
+     * arrives first; this one only catches a daemon that does not answer at all.
      */
-    static final Duration BOUND = Duration.ofMinutes(11);
+    static final Duration BOUND = Duration.ofMinutes(31);
 
     /** How often the agent is told how a call that waits goes: a notice a few seconds apart is not a flood. */
     static final Duration INTERVAL = Duration.ofSeconds(5);

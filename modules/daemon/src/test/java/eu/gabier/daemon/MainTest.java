@@ -1,6 +1,7 @@
 package eu.gabier.daemon;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import eu.gabier.protocol.DaemonStatus;
 import eu.gabier.protocol.JdtlsState;
@@ -182,6 +183,40 @@ class MainTest {
 
             assertThat(out()).isEmpty();
             assertThat(err()).startsWith("self-check failed: ").contains(FAILING.problems());
+        }
+    }
+
+    @Nested
+    class StartTimeout {
+
+        @Test
+        void isTheBudgetOfProjectServerWhenTheEnvironmentSaysNothing() {
+            assertThat(Main.startTimeout(Map.of())).isEqualTo(ProjectServer.TIMEOUT);
+        }
+
+        @Test
+        void isTheMinutesOfTheEnvironment() {
+            assertThat(Main.startTimeout(Map.of("GABIER_START_TIMEOUT", "40"))).isEqualTo(Duration.ofMinutes(40));
+            assertThat(Main.startTimeout(Map.of("GABIER_START_TIMEOUT", "1"))).isEqualTo(Duration.ofMinutes(1));
+        }
+
+        @Test
+        void aBudgetThatIsNotAWholeNumberOfMinutesFromOneOrIsTooLongIsAUsageErrorThatNamesTheVariableAndBindsNothing() {
+            var socketPath = directory.resolve("gabier/gabier.sock");
+            // 999999999 minutes is about 1900 years: more than the nanoseconds of a Duration of the clock can count.
+            for (var value : new String[] {
+                "soon", "0", "-5", "1.5", "", " ", "15 ", "999999999", "9223372036854775807", "99999999999999999999"
+            }) {
+                var environment = Map.of("GABIER_SOCKET", socketPath.toString(), "GABIER_START_TIMEOUT", value);
+
+                assertThat(run(environment, PASSING)).as(value).isEqualTo(2);
+                assertThatThrownBy(() -> Main.startTimeout(environment))
+                        .as(value)
+                        .isInstanceOf(UsageException.class);
+            }
+
+            assertThat(err()).contains("GABIER_START_TIMEOUT").contains("(usage-error; ");
+            assertThat(socketPath).doesNotExist();
         }
     }
 

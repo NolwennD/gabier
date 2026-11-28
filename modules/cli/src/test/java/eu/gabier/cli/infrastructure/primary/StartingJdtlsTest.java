@@ -251,6 +251,17 @@ class StartingJdtlsTest extends CliTest {
         }
 
         @Test
+        void waitsByDefaultAsLongAsTheDaemonGivesJdtlsToStart() {
+            // The default of the wait is the default budget of the daemon for jdtls (ProjectServer.TIMEOUT, in the
+            // module daemon): the wait does not read GABIER_START_TIMEOUT.
+            assertThat(Start.DEFAULT_TIMEOUT).isEqualTo(Duration.ofMinutes(15));
+
+            assertThat(run("help", "start")).isZero();
+
+            assertThat(out()).contains("after at most a time-out (" + Start.DEFAULT_TIMEOUT.toSeconds() + " seconds");
+        }
+
+        @Test
         void refusesWithTheKeyAndTheLastStateWhenTheTimeGivenPasses() throws IOException {
             var importing = starting("importing", "Configure project :core", 4_000);
             try (var daemon = new StartingJdtlsDaemon(socket(), STARTING, importing)) {

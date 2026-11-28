@@ -109,11 +109,12 @@ meanwhile**, so a host sees it answer:
   `waiting for the daemon (5s so far)` when no daemon says where jdtls is). No `total`: nobody knows it. The notices stop
   when the call ends, as the protocol requires (revisions 2025-11-25 and 2026-07-28 say the same of progress). A call that
   asked nothing is told nothing.
-- **The bound.** A call that the daemon has not answered 11 minutes after it came ends as a failed call, `isError: true`,
+- **The bound.** A call that the daemon has not answered 31 minutes after it came ends as a failed call, `isError: true`,
   key `daemon-timeout`, and its thread is left to end by itself. The bound is above what the daemon allows itself (jdtls has
-  5 minutes to start, then 5 for a request, and the cli 20 seconds to launch the daemon), so the daemon's own refusal, which
+  15 minutes to start, then 15 for a request, by default, and the cli 20 seconds to launch the daemon), so the daemon's own refusal, which
   says what went wrong, comes first; this one only catches a daemon that does not answer at all. The operation may still
-  run in the daemon.
+  run in the daemon. The bound is fixed: a daemon whose `GABIER_START_TIMEOUT` gives jdtls more than the default can
+  be given up on before it refuses.
 - **Cancellation.** A `notifications/cancelled` whose `requestId` is the id of a call that has not ended ends it with no
   answer and no more notices, as both revisions ask (the stdio page of 2026-07-28 makes it a MUST). The request of another
   id, one that has ended or a malformed notification is ignored. The server does not interrupt the thread of the call: the
@@ -208,7 +209,7 @@ refusal of the operation that the call runs (the page of its command lists them,
 - `daemon-not-running`: a call of `status` when no daemon answers; `status` never starts one, every other tool does.
 - `daemon-starting`: a call of `status` when no daemon answers yet and the start that the handshake began is still
   running: ask again in a moment.
-- `daemon-timeout`: the daemon had not answered 11 minutes after the call came; the call is given up and the daemon may
+- `daemon-timeout`: the daemon had not answered 31 minutes after the call came; the call is given up and the daemon may
   still be working on it (`status` tells).
 - `internal-server-error`: a failure gabier does not know; the problem says nothing of it, and the server logs it on the
   standard error with its cause.

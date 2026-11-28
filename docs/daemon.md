@@ -50,7 +50,9 @@ answers at once, see start), on that folder, and the request waits until it has 
 `diagnostics` takes seconds for a small project and about a minute for this checkout (see "What the first call costs" below). Requests that arrive
 meanwhile wait for the same start, never for another. jdtls then stays up for the next requests, and is ended, with every
 process it started, by `gabier stop`, by SIGTERM, and when the daemon is stopped while jdtls is still starting. A jdtls
-that does not start within **5 minutes** (the time of the whole start, then of each request to it), whose launcher is
+that does not start within **15 minutes** (the time of the whole start, then of each request to it; `GABIER_START_TIMEOUT`
+sets it, in whole minutes from 1, read when the daemon starts, and a value that is not one is a `usage-error` that names
+the variable and starts nothing), whose launcher is
 missing or that exits is not a hang: the request gets the problem object `jdtls-start-failed` (exit code 1), whose
 message says why, and the next request tries again. A launcher that exits at once is reported with its exit code. A
 request that waits while the daemon stops is told that the daemon is stopping: its answer is written before its
@@ -282,7 +284,7 @@ runs.
 start jdtls (nothing happens when jdtls is already starting or ready; a failed jdtls is started again), and answers at
 once. `gabier start --wait [--timeout=<seconds>]` returns once jdtls is ready by asking `status` every quarter of a second
 on connections of its own, and writes on the standard error the same line as the notice below while it waits; it refuses
-with `jdtls-start-failed` (jdtls failed) or `jdtls-start-timeout` (300 seconds by default, the last state of jdtls in the
+with `jdtls-start-failed` (jdtls failed) or `jdtls-start-timeout` (900 seconds by default, which `GABIER_START_TIMEOUT` does not change, the last state of jdtls in the
 problem), both with exit code 1, and jdtls goes on starting in the daemon after a timeout.
 
 **The notice.** A request command that has waited **3 seconds** while jdtls is starting writes one line on the
@@ -309,7 +311,7 @@ is found without restarting the daemon.
 
 jdtls is ready when it says so itself: its `ServiceReady` status comes once its import is over, and the daemon then asks
 the list of projects it imported, once. A folder with nothing jdtls can import (no Gradle, Maven or Eclipse build) is
-refused at once, not after five minutes, with the problem object `no-build-to-import` (exit code 2). A jdtls that dies
+refused at once, not after the time jdtls is given to start, with the problem object `no-build-to-import` (exit code 2). A jdtls that dies
 while it is ready (killed, crashed) is seen as dead: `status` says `failed`, its exit code is on the standard error of
 the daemon, and the next request ends what is left of it and starts another.
 
@@ -408,7 +410,7 @@ folders that no live jdtls uses. The daemon holds a lock on the file `.gabier-lo
 jdtls on it, and the system releases it when the daemon dies, killed or not (jdtls takes no lock of its own: the
 `.metadata/.lock` of Eclipse is the one of its IDE, absent from the data folder of a running jdtls 1.63). It never touches the
 folder of a running jdtls (the daemon of another project holds its lock), a folder that is not the user's, a link, nor a
-temporary folder that has no lock file yet and is younger than 5 minutes (the time a jdtls may take to start: it is the
+temporary folder that has no lock file yet and is younger than the time a jdtls is given to start (15 minutes by default, `GABIER_START_TIMEOUT`: it is the
 folder of a jdtls that is starting). What it cannot remove is told in its log, and does not stop jdtls from starting.
 
 Two things to know before pointing the daemon at a folder. The project is **the root of the directory the daemon is started in**

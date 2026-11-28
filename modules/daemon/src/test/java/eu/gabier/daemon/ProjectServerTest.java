@@ -793,7 +793,31 @@ class ProjectServerTest {
         private final List<String> logged = new CopyOnWriteArrayList<>();
 
         private ProjectServer served(Map<String, String> environment) {
-            return ProjectServer.jdtls(directory, environment, directory.resolve("home"), logged::add);
+            return served(ProjectServer.TIMEOUT, environment);
+        }
+
+        private ProjectServer served(Duration budget, Map<String, String> environment) {
+            return ProjectServer.jdtls(directory, budget, environment, directory.resolve("home"), logged::add);
+        }
+
+        @Test
+        void givesJdtlsFifteenMinutesToStartAndThenToAnswerEachRequestByDefault() {
+            assertThat(ProjectServer.TIMEOUT).isEqualTo(Duration.ofMinutes(15));
+        }
+
+        @Test
+        void givesJdtlsTheBudgetItWasGiven() throws IOException {
+            var launcher = Files.writeString(directory.resolve("jdtls"), """
+                #!/bin/sh
+                exec sleep 60
+                """);
+            Files.setPosixFilePermissions(launcher, PosixFilePermissions.fromString("rwx------"));
+            var served = served(Duration.ofSeconds(3), Map.of("GABIER_JDTLS", launcher.toString()));
+
+            assertThatThrownBy(() -> served.diagnostics(List.of(directory.resolve("A.java"))))
+                    .isInstanceOf(JdtlsStartException.class)
+                    .hasMessageContaining("Timed out after 3")
+                    .hasMessageContaining("(jdtls is given 3");
         }
 
         @Test

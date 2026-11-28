@@ -52,4 +52,15 @@ class McpPageTest {
         assertThat(String.join("\n", Mcp.COMMAND.refusals()) + Mcp.COMMAND.notes())
                 .doesNotContain("the command never starts one");
     }
+
+    @Test
+    void theHelpThePageAndTheInstructionsSayTheSameBoundOfACallThatTheDaemonDoesNotAnswer() throws IOException {
+        // Pacing.BOUND (the package mcp, which this test cannot see): PacingTest holds it to 31 minutes.
+        var page = Files.readString(
+                Path.of(System.getProperty("gabier.docs.commands")).resolve("mcp.md"));
+
+        assertThat(Mcp.COMMAND.notes()).contains("after 31 minutes");
+        assertThat(page).contains("not answered 31 minutes after").contains("answered 31 minutes after the call");
+        assertThat(McpInstructions.text()).contains("does not answer in 31 minutes");
+    }
 }

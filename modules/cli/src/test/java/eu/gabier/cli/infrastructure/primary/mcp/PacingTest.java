@@ -13,8 +13,10 @@ class PacingTest {
 
     @Test
     void waitsLongerThanTheDaemonDoesSoThatItsOwnRefusalComesFirst() {
-        // jdtls has five minutes to start and then five minutes for a request, and the cli twenty seconds to launch it.
-        assertThat(Pacing.BOUND).isGreaterThan(Duration.ofMinutes(5 + 5).plusSeconds(20));
+        // jdtls has fifteen minutes to start and then fifteen for a request, and the cli twenty seconds to launch it.
+        assertThat(Pacing.BOUND).isGreaterThan(Duration.ofMinutes(15 + 15).plusSeconds(20));
+        // The help of mcp, its page and the instructions of the server say 31 minutes (McpPageTest).
+        assertThat(Pacing.BOUND).isEqualTo(Duration.ofMinutes(31));
     }
 
     @Test

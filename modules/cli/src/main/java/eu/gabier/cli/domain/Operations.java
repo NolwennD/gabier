@@ -56,10 +56,12 @@ public final class Operations {
             since what jdtls imported is kept.
             The answer is at once, unless the call asks to wait for jdtls: the daemon is started if none runs (its log
             is named then), jdtls starts in it unless it is already starting or ready, and the answer says where jdtls
-            is. A call that waits is answered when jdtls is ready, after at most a time-out (300 seconds by default);
-            while it waits, a line on the standard error says what jdtls is doing, as for any command that waits for
-            it. A jdtls that is ready is left alone. When the time passes, the refusal gives the last state of jdtls;
-            jdtls goes on starting in the daemon.\
+            is. A call that waits is answered when jdtls is ready, after at most a time-out (900 seconds by default,
+            whatever GABIER_START_TIMEOUT says); while it waits, a line on the standard error says what jdtls is doing,
+            as for any command that waits for it. A jdtls that is ready is left alone. When the time passes, the refusal gives the last state of jdtls;
+            jdtls goes on starting in the daemon.
+            The daemon gives jdtls 15 minutes to start, and then to answer each request, or the number of minutes of
+            GABIER_START_TIMEOUT, read when the daemon starts; a start that takes longer fails with jdtls-start-failed.\
             """,
             List.of(
                     "jdtls-start-failed: when waiting, jdtls failed to start (the reason follows when the daemon knows"

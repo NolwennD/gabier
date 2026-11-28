@@ -26,6 +26,14 @@ final class UsageException extends GeneratorException {
                 .addParameter("GABIER_IDLE_TIMEOUT", value));
     }
 
+    static UsageException invalidStartTimeout(String value) {
+        return new UsageException(GeneratorException.badRequest(DaemonErrorKey.USAGE)
+                .message("GABIER_START_TIMEOUT is the number of minutes jdtls is given to start, and then to answer"
+                        + " each request; \"" + value
+                        + "\" is not a whole number of minutes between 1 and 153722867 (about 292 years)")
+                .addParameter("GABIER_START_TIMEOUT", value));
+    }
+
     static UsageException notAFolder(Path folder) {
         return new UsageException(GeneratorException.badRequest(DaemonErrorKey.USAGE)
                 .message("The project " + folder + " is not a folder")

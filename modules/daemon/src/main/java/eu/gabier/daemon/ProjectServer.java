@@ -40,8 +40,11 @@ import org.jspecify.annotations.Nullable;
  */
 final class ProjectServer implements ServedProject {
 
-    /** How long jdtls may take to start (all its waits together), then to answer each request. */
-    static final Duration TIMEOUT = Duration.ofMinutes(5);
+    /**
+     * How long jdtls may take to start (all its waits together), then to answer each request, when {@code
+     * GABIER_START_TIMEOUT} does not say otherwise ({@link Main#startTimeout}).
+     */
+    static final Duration TIMEOUT = Duration.ofMinutes(15);
 
     /** Starts a language server in the background: the one seam between the project and jdtls. */
     @FunctionalInterface
@@ -71,11 +74,13 @@ final class ProjectServer implements ServedProject {
      * that cannot start it is told so by the first request, not by the daemon at its start.
      *
      * @param root the folder jdtls is initialized on, which must be the project jdtls imports
+     * @param timeout how long jdtls may take to start, all its waits together, then to answer each request
      * @param home the home folder of the user
      * @param log receives a line for what happens to jdtls
      */
-    static ProjectServer jdtls(Path root, Map<String, String> environment, Path home, Consumer<String> log) {
-        var settings = JdtlsSettings.of(root, List.of(), TIMEOUT);
+    static ProjectServer jdtls(
+            Path root, Duration timeout, Map<String, String> environment, Path home, Consumer<String> log) {
+        var settings = JdtlsSettings.of(root, List.of(), timeout);
         // Looked for at each start, not once: a jdtls installed after the daemon began is found by the next request.
         JdtlsStarter jdtls = new JdtlsStarter() {
             @Override

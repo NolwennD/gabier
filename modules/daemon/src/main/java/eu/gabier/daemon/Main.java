@@ -18,12 +18,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 public final class Main {
 
     private static final String VERSION_OPTION = "--version";
     private static final String SELF_CHECK_OPTION = "--self-check";
     private static final String IDLE_TIMEOUT = "GABIER_IDLE_TIMEOUT";
+    private static final String START_TIMEOUT = "GABIER_START_TIMEOUT";
     private static final Duration DEFAULT_IDLE_DELAY = Duration.ofMinutes(60);
     private static final int FAILED = 1;
 
@@ -105,7 +107,11 @@ public final class Main {
                     clock,
                     out,
                     ProjectServer.jdtls(
-                            root, environment, home, line -> errors.accept("jdtls: " + TerminalText.neutralise(line))));
+                            root,
+                            startTimeout(environment),
+                            environment,
+                            home,
+                            line -> errors.accept("jdtls: " + TerminalText.neutralise(line))));
         }
         if (arguments.equals(List.of(VERSION_OPTION))) {
             out.println("gabier-daemon " + ProtocolVersion.CURRENT);
@@ -190,25 +196,43 @@ public final class Main {
         if (value == null) {
             return Optional.of(DEFAULT_IDLE_DELAY);
         }
+        var delay = wholeMinutes(value, 0, () -> UsageException.invalidIdleTimeout(value));
+
+        return delay.isZero() ? Optional.empty() : Optional.of(delay);
+    }
+
+    /**
+     * How long jdtls is given to start, and then to answer each request: the minutes of {@code GABIER_START_TIMEOUT},
+     * {@link ProjectServer#TIMEOUT} when it is not set.
+     *
+     * @throws UsageException when the variable is not a whole number of minutes, 1 or more
+     */
+    static Duration startTimeout(Map<String, String> environment) {
+        var value = environment.get(START_TIMEOUT);
+
+        return value == null
+                ? ProjectServer.TIMEOUT
+                : wholeMinutes(value, 1, () -> UsageException.invalidStartTimeout(value));
+    }
+
+    /**
+     * The minutes of a variable, which must be a whole number from {@code least} and fit in nanoseconds, the unit of
+     * the clock.
+     */
+    private static Duration wholeMinutes(String value, long least, Supplier<UsageException> invalid) {
         long minutes;
         try {
             minutes = Long.parseLong(value);
         } catch (NumberFormatException notANumber) {
-            throw UsageException.invalidIdleTimeout(value);
+            throw invalid.get();
         }
-        if (minutes < 0) {
-            throw UsageException.invalidIdleTimeout(value);
+        if (minutes < least) {
+            throw invalid.get();
         }
-
-        return minutes == 0 ? Optional.empty() : Optional.of(delayInTheUnitOfTheClock(minutes, value));
-    }
-
-    /** The delay, which must fit in nanoseconds, the unit of the clock the daemon measures it on. */
-    private static Duration delayInTheUnitOfTheClock(long minutes, String value) {
         try {
             return Duration.ofNanos(Duration.ofMinutes(minutes).toNanos());
         } catch (ArithmeticException tooLong) {
-            throw UsageException.invalidIdleTimeout(value);
+            throw invalid.get();
         }
     }
 

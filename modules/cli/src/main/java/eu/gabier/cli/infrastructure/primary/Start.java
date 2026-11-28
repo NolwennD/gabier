@@ -42,7 +42,7 @@ final class Start implements Capability {
 
     static final String WAIT = "--wait";
     static final String TIMEOUT = "--timeout=";
-    static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(5);
+    static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(15);
 
     /** How often a command that waits asks the daemon where jdtls is. */
     private static final Duration POLL = Duration.ofMillis(250);

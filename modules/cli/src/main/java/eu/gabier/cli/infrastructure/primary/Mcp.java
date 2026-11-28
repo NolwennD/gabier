@@ -40,7 +40,7 @@ final class Mcp implements Capability {
                 on reading while it waits (for the start of the daemon, the import of the project by jdtls, a slow
                 answer), so ping and status are answered at once, the answers of the calls are written as they end (the
                 id tells them apart), and a call that carries a progressToken is told every few seconds, with
-                notifications/progress, where jdtls is. A call the daemon has not answered after 11 minutes ends as a
+                notifications/progress, where jdtls is. A call the daemon has not answered after 31 minutes ends as a
                 failed call; a notifications/cancelled ends a call with no answer.
                 gabier mcp itself ends only with usage-error. A call that does not work is a result with isError, holding
                 the problem and, for a refusal where the language server declined, the pointer to gabier help <command>.
@@ -52,7 +52,7 @@ final class Mcp implements Capability {
                   daemon-not-running: a call of status when no daemon answers; status never starts one
                   daemon-starting: a call of status when no daemon answers yet and the start that the handshake began is
                     still running: ask again in a moment
-                  daemon-timeout: the daemon had not answered after 11 minutes; it may still be working on the call
+                  daemon-timeout: the daemon had not answered after 31 minutes; it may still be working on the call
                   internal-server-error: a failure gabier does not know, logged on the standard error with its cause\
                 """);
 
