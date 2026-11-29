@@ -54,6 +54,9 @@ grep -ril "<two or three keywords of the work>" logbook/issues 2>/dev/null
   statement of behaviour, a list (names, counts, options) or a sentence of the code written again from memory: a fact
   copied into an issue is copied again into the documentation by the worker, and is wrong as soon as the code decides
   otherwise. When a fact matters, the issue names the symbol or the test that holds it (`Tools.NOT_TOOLS`), not its value.
+  **An external project is not named**: a friction met on someone's project is described by what it is ("a Maven project
+  that several people work on"), never by its name, its path or its contributors, unless it is an open-source project.
+  The same goes for the prompt of the subagent and for the commit message.
   Commit **only that file** (never `git add -A`):
 
 ```bash
@@ -134,6 +137,7 @@ The issue (file name), the branch, the commit, and every unrelated bug with the 
 - Writing the documentation, or a fact of the code from memory (a list, a count, a sentence), in the issue or in the
   prompt of the subagent: they state the need and name the symbol that holds the fact.
 - Writing a time that did not come from `date`.
+- Naming a project that is not open source (in the issue, the prompt or the commit message): describe it.
 - A second issue for a subject that has one open.
 - `git add -A`, `git add .`, or committing anything but the issue file on `main` when opening a ticket.
 - Closing or merging a ticket other than through the skill `ship`.
