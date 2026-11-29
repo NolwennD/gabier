@@ -17,6 +17,15 @@ interface RuntimeSource {
     String description();
 
     /**
+     * True for a source that names one JDK for the whole project (a file that holds the JDK of the project, not a list
+     * of JDKs for several environments): its JDK is the one the projects are to be bound to, and {@code status} says
+     * when no project asks for the environment of that JDK. False by default.
+     */
+    default boolean namesOneJdkForTheProject() {
+        return false;
+    }
+
+    /**
      * What the source chooses for the project at {@code root}: at most one JDK for each environment, each checked to be
      * a JDK of the version its environment names. What it cannot use it leaves out, and says why in the warnings.
      */

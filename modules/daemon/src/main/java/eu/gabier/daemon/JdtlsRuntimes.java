@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -158,7 +159,30 @@ final class JdtlsRuntimes {
                             .orElse(BOUND_BY_JDTLS)));
         }
 
+        chosen.choices().stream()
+                .filter(choice -> isAskedByNoProject(choice, bound))
+                .forEach(choice -> warnings.add(
+                        "the JDK %s was %s (%s) but no project is bound to %s: the projects use %s, so jdtls draws their JDKs"
+                                .formatted(
+                                        choice.jdk().name(),
+                                        choice.source(),
+                                        choice.jdk().home(),
+                                        choice.jdk().name(),
+                                        bound.stream().map(Jdk::name).collect(Collectors.joining(", ")))));
+
         return new ProjectJdks(bindings, warnings);
+    }
+
+    /**
+     * True for the JDK that a source chose for the whole project when the projects are bound to other environments
+     * than its own: a JDK of another version than the projects ask for. A list of environments (the settings of the
+     * editor) holds JDKs for projects the folder may not have, which is no mistake.
+     */
+    private static boolean isAskedByNoProject(RuntimeSources.Choice choice, List<Jdk> bound) {
+        return choice.ofTheWholeProject()
+                && !bound.isEmpty()
+                && bound.stream()
+                        .noneMatch(jdk -> jdk.name().equals(choice.jdk().name()));
     }
 
     /**

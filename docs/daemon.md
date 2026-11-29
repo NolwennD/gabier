@@ -374,18 +374,50 @@ them to it when the workspace is new, and writes them in the state, with the ver
 On a first start the declaration makes jdtls build again (the 7 builds after the import, in the background); on a restart it is not sent again, so nothing is built. What the client says in its initialization is not
 enough on a restart: a jdtls that starts on a workspace builds before it reads it, with what the workspace kept.
 
-**Choosing the JDK.** The project can say which JDK an environment is bound to, instead of leaving the draw to jdtls: the
-setting `java.configuration.runtimes` of `.vscode/settings.json`, the file the import preferences already come from (a list of
-`{"name": "JavaSE-25", "path": "<folder of a JDK>"}`, with the comments and trailing commas VS Code allows). It is the setting
-jdtls reads from its client for exactly this, a plain file of the project that a person or any agent edits, and it ties gabier
-to no tool: `JAVA_HOME` is not a choice of the project (it can be a JDK 27 for a project that asks for 25), and a lookup in
-mise or SDKMAN! would tie gabier to them. Each way of choosing is one `RuntimeSource`, and `RuntimeSources` lists them in their
-order of precedence, the first that chooses an environment winning; the file above is the only one today. What the real jdtls
+**Choosing the JDK.** The project can say which JDK an environment is bound to, instead of leaving the draw to jdtls, in
+three places, read in this order (each is one `RuntimeSource`, and `RuntimeSources` lists them; for an environment the first
+that chooses it wins):
+
+1. The setting `java.configuration.runtimes` of `.vscode/settings.json`, the file the import preferences already come from (a list of
+   `{"name": "JavaSE-25", "path": "<folder of a JDK>"}`, with the comments and trailing commas VS Code allows). It is the setting
+   jdtls reads from its client for exactly this. Its `path` is absolute, so a file committed with it serves one machine.
+2. The tool `java` of `mise.toml` (`java = "temurin-25"`, a list of names (the first), `{ version = "temurin-25" }`, or the
+   table `[tools.java]`).
+3. The line `java=25.0.2-tem` of `.sdkmanrc`.
+
+The last two name a JDK by a version, not by a path, so one committed file serves every machine that has that JDK
+installed. The daemon does not run mise or SDKMAN!: it looks for the folder that the tool installs the JDK in, under the
+name the file gives, which is the layout each tool documents. For mise that is `installs/java/<name>` of its data folder
+(`MISE_DATA_DIR`, else `XDG_DATA_HOME/mise`, else `~/.local/share/mise`; mise makes a link for each shorter name,
+`temurin-25`, `25`, `latest`, and the daemon follows it to the real folder). For SDKMAN! it is `java/<name>` of its
+candidates (`SDKMAN_CANDIDATES_DIR`, else `SDKMAN_DIR/candidates`, else `~/.sdkman/candidates`). The variables are those of the
+daemon, which takes them from the shell that started it. Neither tool needs to be on the `PATH` of the daemon, and
+the `mise` and `sdk` commands are never started. Only
+`mise.toml` at the root of the project is read, not `.mise.toml`, `mise.local.toml` or `.tool-versions`. These two files name
+a JDK, not an environment: the environment is the one the JDK is of, read in its file `release` (a JDK 25 is `JavaSE-25`).
+
+*Why folders and not the answer of the tool* (`mise where java`, `sdk home java <id>`). When this was first decided
+(issue "the JDK that jdtls binds to an environment can be chosen") a lookup in mise or SDKMAN! was rejected because it ties
+gabier to those tools. What is read now is the file of the project, which is the project's own way of naming its JDK, as
+`.vscode/settings.json` is, and each place is one class that is removed with one line. Asking the tool would add a process
+to start at each start of the daemon, a tool that must be on the `PATH` of the daemon,
+which an agent's shell does not always have, and its configuration (a `mise.toml` of a parent folder, a `~/.config/mise`)
+answering in place of the file of the project; reading the folder needs none of them and is tested with plain files. The
+cost is that a tool that changes where it installs breaks the lookup, and it is told: a name with no JDK at the place is
+a warning that gives the place.
+
+A JDK is only a choice if it exists and is a JDK (`Jdk.at` reads its file `release`). A name that no installed JDK matches is
+left out with a warning that gives the folder looked in, and the JDK jdtls draws is used. For the two files that name one JDK,
+`gabier status` also warns when no project is bound to the environment of that JDK (a JDK 27 named for a project that asks for
+25: the JDK 25 that jdtls draws is used). When two places choose different folders
+for an environment, the first wins and a warning says that they disagree, in the log of the daemon and in `gabier status`; two
+that choose the same folder say nothing. All of them reach jdtls as the setting `java.configuration.runtimes`, which is what the
+rest of this section is about. What the real jdtls
 1.63.0 does with the setting (`JdtlsRuntimesReplayTest`, run by `./gradlew jdtlsProbe`): a new workspace that is given the JDKs
 in its initialization options binds the chosen one from its first import; a JDK declared with `workspace/didChangeConfiguration`
 is bound at once; a folder that does not exist is ignored without a word. A JDK of another version declared for an environment
 is bound to it as if it were right (observed once with a JDK 21 declared as `JavaSE-25`; not replayed, as it needs a JDK of
-another version on the machine). So the daemon checks each entry itself, with the file `release` of the JDK: an
+another version on the machine). So the daemon checks each entry of the setting of the editor itself, with the file `release` of the JDK: an
 entry whose path is not absolute, is no JDK, or is a JDK of another version than its name is left out, and the cause is a
 warning in the log of the daemon and in `gabier status`; the JDK jdtls draws is then used. Only the first valid entry of an
 environment counts. The setting is read when jdtls starts: a change takes a restart of the daemon (`gabier stop`). The daemon
@@ -397,8 +429,9 @@ the Java builder trace (`-debug` with `org.eclipse.jdt.core/debug/builder=true`,
 choice, 0 full builds, ready in 7 s; restart on another choice, 1 full build and the new JDK bound, ready in 13 s.
 
 `gabier status` shows what jdtls reports once it is ready (`java.project.getSettings` asked after any declaration), not what the
-file says: for each environment the JDK it is bound to and who chose it (`chosen in .vscode/settings.json`, or `bound by jdtls`),
-and the warnings, among them an environment that jdtls bound to another folder than the chosen one. It is the member `jdks` of
+file says: for each environment the JDK it is bound to and who chose it (`chosen in .vscode/settings.json`, `chosen in mise.toml`, `chosen in .sdkmanrc`, or `bound by jdtls`),
+and the warnings, among them an environment that jdtls bound to another folder than the chosen one, a JDK that `mise.toml` or
+`.sdkmanrc` names for an environment no project is bound to, and two places that choose different JDKs for one environment. It is the member `jdks` of
 the result of `status` (see [the protocol](protocol.md)). The daemon asks jdtls for the JDK of each project at every start, a
 workspace that is not kept included.
 

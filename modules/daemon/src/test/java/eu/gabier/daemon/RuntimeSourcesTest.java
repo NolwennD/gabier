@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.gabier.daemon.JdtlsRuntimes.Jdk;
 import eu.gabier.daemon.RuntimeSources.Choice;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** The order of precedence of the ways of choosing a JDK, with sources of the test: no file, no variable, no jdtls. */
 class RuntimeSourcesTest {
@@ -17,7 +20,16 @@ class RuntimeSourcesTest {
     private static final Jdk SECOND_17 = new Jdk("JavaSE-17", Path.of("/second/17"), "17.0.10");
 
     private static RuntimeSource source(String description, List<Jdk> jdks, String... warnings) {
+        return source(description, false, jdks, warnings);
+    }
+
+    private static RuntimeSource source(String description, boolean oneJdk, List<Jdk> jdks, String... warnings) {
         return new RuntimeSource() {
+            @Override
+            public boolean namesOneJdkForTheProject() {
+                return oneJdk;
+            }
+
             @Override
             public String description() {
                 return description;
@@ -50,7 +62,8 @@ class RuntimeSourcesTest {
 
         assertThat(chosen.choices())
                 .containsExactly(
-                        new Choice(FIRST_25, "chosen by the first"), new Choice(SECOND_17, "chosen by the second"));
+                        new Choice(FIRST_25, "chosen by the first", false),
+                        new Choice(SECOND_17, "chosen by the second", false));
         assertThat(chosen.jdks()).containsExactly(FIRST_25, SECOND_17);
     }
 
@@ -72,5 +85,63 @@ class RuntimeSourcesTest {
 
         assertThat(chosen.jdks()).containsExactly(SECOND_25);
         assertThat(chosen.warnings()).containsExactly("the first is broken", "the second is half broken");
+    }
+
+    @Test
+    void theFirstWinsAndTheSecondIsToldToDisagreeWhenTheTwoChooseAnotherFolderForOneEnvironment() {
+        var first = source("chosen in the first", List.of(FIRST_25));
+        var second = source("chosen in the second", List.of(SECOND_25));
+
+        var chosen = new RuntimeSources(List.of(first, second)).read(ROOT);
+
+        assertThat(chosen.jdks()).containsExactly(FIRST_25);
+        assertThat(chosen.warnings())
+                .singleElement()
+                .asString()
+                .contains("JavaSE-25")
+                .contains("disagree")
+                .contains("chosen in the first")
+                .contains("/first/25")
+                .contains("chosen in the second")
+                .contains("/second/25");
+    }
+
+    @Test
+    void saysNothingWhenTwoSourcesChooseTheSameFolderOrTwoEnvironments(@TempDir Path folder) throws IOException {
+        Path real = Files.createDirectories(folder.resolve("real"));
+        Path link = Files.createSymbolicLink(folder.resolve("link"), real);
+        var byFolder = source("chosen in the first", List.of(new Jdk("JavaSE-25", real, "25.0.2")));
+        var byLink = source("chosen in the second", List.of(new Jdk("JavaSE-25", link, "25.0.2")));
+
+        assertThat(new RuntimeSources(List.of(byFolder, byLink)).read(ROOT).warnings())
+                .isEmpty();
+        assertThat(new RuntimeSources(List.of(source("a", List.of(FIRST_25)), source("b", List.of(FIRST_25))))
+                        .read(ROOT)
+                        .warnings())
+                .isEmpty();
+        assertThat(new RuntimeSources(List.of(source("a", List.of(FIRST_25)), source("b", List.of(SECOND_17))))
+                        .read(ROOT)
+                        .warnings())
+                .isEmpty();
+    }
+
+    @Test
+    void remembersWhichChoicesAreTheJdkOfTheWholeProject() {
+        var chosen = new RuntimeSources(List.of(
+                        source("a list of environments", List.of(FIRST_25)),
+                        source("the file of the project", true, List.of(SECOND_17))))
+                .read(ROOT);
+
+        assertThat(chosen.choices())
+                .containsExactly(
+                        new Choice(FIRST_25, "a list of environments", false),
+                        new Choice(SECOND_17, "the file of the project", true));
+    }
+
+    @Test
+    void theSourcesOfTheDaemonAreTheSettingsOfTheEditorThenMiseThenSdkman() {
+        assertThat(RuntimeSources.STANDARD.ordered())
+                .extracting(RuntimeSource::description)
+                .containsExactly("chosen in .vscode/settings.json", "chosen in mise.toml", "chosen in .sdkmanrc");
     }
 }

@@ -170,7 +170,7 @@ class JdtlsRuntimesTest {
         var chosen25 = new Jdk("JavaSE-25", Path.of("/chosen25"), "25.0.2");
         var drawn17 = new Jdk("JavaSE-17", Path.of("/drawn17"), "17.0.10");
         var chosen = new RuntimeSources.Chosen(
-                List.of(new RuntimeSources.Choice(chosen25, "chosen in a file")), List.of("a source warns"));
+                List.of(new RuntimeSources.Choice(chosen25, "chosen in a file", false)), List.of("a source warns"));
 
         var jdks = JdtlsRuntimes.describe(List.of(chosen25, drawn17), chosen);
 
@@ -185,8 +185,8 @@ class JdtlsRuntimesTest {
     void warnsWhenJdtlsBoundAnEnvironmentToAnotherJdkThanTheOneChosen() {
         var chosen25 = new Jdk("JavaSE-25", Path.of("/chosen25"), "25.0.2");
         var drawn25 = new Jdk("JavaSE-25", Path.of("/drawn25"), "25.0.4");
-        var chosen =
-                new RuntimeSources.Chosen(List.of(new RuntimeSources.Choice(chosen25, "chosen in a file")), List.of());
+        var chosen = new RuntimeSources.Chosen(
+                List.of(new RuntimeSources.Choice(chosen25, "chosen in a file", false)), List.of());
 
         var jdks = JdtlsRuntimes.describe(List.of(drawn25), chosen);
 
@@ -202,10 +202,51 @@ class JdtlsRuntimesTest {
     }
 
     @Test
+    void warnsOfTheJdkOfTheProjectWhoseEnvironmentNoProjectAsksFor() {
+        var asked25 = new Jdk("JavaSE-25", Path.of("/drawn25"), "25.0.4");
+        var named27 = new Jdk("JavaSE-27", Path.of("/named27"), "27.0.1");
+        var chosen = new RuntimeSources.Chosen(
+                List.of(new RuntimeSources.Choice(named27, "chosen in a file", true)), List.of());
+
+        var jdks = JdtlsRuntimes.describe(List.of(asked25), chosen);
+
+        assertThat(jdks.bindings())
+                .containsExactly(new ProjectJdks.Binding("JavaSE-25", Path.of("/drawn25"), "bound by jdtls"));
+        assertThat(jdks.warnings())
+                .singleElement()
+                .asString()
+                .contains("JavaSE-27")
+                .contains("/named27")
+                .contains("chosen in a file")
+                .contains("JavaSE-25")
+                .contains("jdtls");
+    }
+
+    @Test
+    void saysNothingOfTheJdkOfTheProjectWhenNoProjectIsBoundToAnyEnvironmentYet() {
+        var named27 = new Jdk("JavaSE-27", Path.of("/named27"), "27.0.1");
+        var chosen = new RuntimeSources.Chosen(
+                List.of(new RuntimeSources.Choice(named27, "chosen in a file", true)), List.of());
+
+        assertThat(JdtlsRuntimes.describe(List.of(), chosen)).isEqualTo(ProjectJdks.NONE);
+    }
+
+    @Test
+    void saysNothingOfTheJdkOfTheProjectWhenAProjectAsksForItsEnvironment() {
+        var named25 = new Jdk("JavaSE-25", Path.of("/named25"), "25.0.2");
+        var asked17 = new Jdk("JavaSE-17", Path.of("/drawn17"), "17.0.10");
+        var chosen = new RuntimeSources.Chosen(
+                List.of(new RuntimeSources.Choice(named25, "chosen in a file", true)), List.of());
+
+        assertThat(JdtlsRuntimes.describe(List.of(named25, asked17), chosen).warnings())
+                .isEmpty();
+    }
+
+    @Test
     void saysNothingOfAChoiceForAnEnvironmentNoProjectIsBoundTo() {
         var chosen21 = new Jdk("JavaSE-21", Path.of("/chosen21"), "21.0.1");
-        var chosen =
-                new RuntimeSources.Chosen(List.of(new RuntimeSources.Choice(chosen21, "chosen in a file")), List.of());
+        var chosen = new RuntimeSources.Chosen(
+                List.of(new RuntimeSources.Choice(chosen21, "chosen in a file", false)), List.of());
 
         assertThat(JdtlsRuntimes.describe(List.of(), chosen)).isEqualTo(ProjectJdks.NONE);
         assertThat(JdtlsRuntimes.describe(List.of(), new RuntimeSources.Chosen(List.of(), List.of("a source warns"))))

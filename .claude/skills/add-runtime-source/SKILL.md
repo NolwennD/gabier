@@ -24,7 +24,11 @@ one class, one line of the list and its tests. Read `docs/daemon.md` ("Choosing 
    folder that does not exist in silence, so the source checks both.
 3. **Write the class**, `final class <Source> implements RuntimeSource`, package-private, in `eu.gabier.daemon`:
    `description()` says how `status` shows the choice (`chosen in .vscode/settings.json`: one short phrase that names the
-   place), and `read(Path root)` returns `RuntimeSource.Found` (the JDKs, one for each environment, and the warnings).
+   place), and `read(Path root)` returns `RuntimeSource.Found` (the JDKs, one for each environment, and the warnings). A source that reads a file that
+   names one JDK for the whole project (`MiseRuntimes`, `SdkmanRuntimes`: a name, not an environment) overrides
+   `namesOneJdkForTheProject()` to return true, so that `status` warns when no project asks for the environment of that
+   JDK; the folder of a name is found with `InstalledJdks.named`, and the variables and the home of the user are given to
+   its constructor so that its test sets them (`RuntimeSources.STANDARD` gives the real ones).
 4. **Put it in the list**: one line in `RuntimeSources.STANDARD`, at the place of its precedence. That is the only edit
    outside the class and its test. Do not touch `JdtlsSession`, `JdtlsWorkspace`, `JdtlsRuntimes`, `ProjectJdks` or
    `DaemonStatus`: `ProjectJdks.Binding.source` is the `description()` as it is.
