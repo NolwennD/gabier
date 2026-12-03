@@ -1,7 +1,7 @@
 #!/bin/sh
 # Stop the gabier daemons nobody uses any more: the project a daemon serves is a folder that no longer exists, or a
 # worktree of .claude/worktrees that `git worktree list` does not know. A worker that is stopped, or whose worktree is
-# removed, leaves its daemon (and the jdtls under it) running; the skills `ticket` and `ship` run this script.
+# removed, leaves its daemon (and the jdtls under it) running; the skills `ticket` and `gabier-ship` run this script.
 # It looks at every socket in the folder of the default one and leaves alone a daemon whose project exists, the one of
 # the main checkout and the ones of the workers in flight included.
 set -u

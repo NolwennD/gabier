@@ -93,7 +93,7 @@ user, 02-11-2026):
   `--stage <name>`, never the whole run. The gates it runs (coverage at 100%, architecture tests) and the formatting
   are described in `.claude/rules/quality.md`. The supervisor does not run these checks again: the `bin/ci` summary in the subagent's
   report is the evidence.
-- The neutral review has been done once (skill `ship`, step 1). Reviews do not loop: a problem it finds becomes a ticket
+- The neutral review has been done once (skill `gabier-ship`, step 1). Reviews do not loop: a problem it finds becomes a ticket
   opened on the fly, fixed later; only a finding showing that a `Done when` point is not met comes back to the subagent.
 - Report faithfully: a red test is said to be red, a skipped step is said to be skipped.
 - The work is committed **and merged** into `main`, the issue is closed. A branch left standing in a worktree is not
@@ -101,7 +101,7 @@ user, 02-11-2026):
 
 ## Ending a task
 
-A task is done once the supervisor has closed the ticket and merged it with the skill `ship`. In a ticket, committing
+A task is done once the supervisor has closed the ticket and merged it with the skill `gabier-ship`. In a ticket, committing
 the work is part of the job: do it without being asked and without offering it as a question, and report "done" only
 afterwards, with the commits now on `main`.
 
@@ -216,7 +216,7 @@ commits behind the local `main`, and had no issue). The skill `ticket` therefore
 
 **A commit of `.md` files only never blocks** (issues of the logbook, rules, skills, documents): the supervisor commits it
 on `main` at any time, without `bin/ci`, and the branches in flight are rebased over it by the supervisor at merge time,
-with no new `bin/ci` (`.claude/skills/ship/SKILL.md`, step 0).
+with no new `bin/ci` (`.claude/skills/gabier-ship/SKILL.md`, step 0).
 
 **Whoever works in a worktree delivers, and the supervisor merges.** The subagent hands back one commit and does not
 merge; the supervisor merges it fast-forward, then removes the worktree and the branch before it reports to the user.

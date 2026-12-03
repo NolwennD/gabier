@@ -123,7 +123,7 @@ The supervisor answers by continuing the same agent (`SendMessage` with its id),
 - **An unrelated bug**: run this skill with `--issue-only` for it, on `main`, right away; never fix it inside the
   ticket's branch.
 - **A question**: answer it, or ask the user when the answer is theirs.
-- **Ready for review**: run the skill `ship` on the branch the subagent reports. It does not run the checks again: it
+- **Ready for review**: run the skill `gabier-ship` on the branch the subagent reports. It does not run the checks again: it
   has the work reviewed once by a neutral agent, turns what it finds into tickets opened on the fly, then merges, closes
   the issue, cleans up the worktree and moves on to the next ticket.
 
@@ -140,7 +140,7 @@ The issue (file name), the branch, the commit, and every unrelated bug with the 
 - Naming a project that is not open source (in the issue, the prompt or the commit message): describe it.
 - A second issue for a subject that has one open.
 - `git add -A`, `git add .`, or committing anything but the issue file on `main` when opening a ticket.
-- Closing or merging a ticket other than through the skill `ship`.
+- Closing or merging a ticket other than through the skill `gabier-ship`.
 - Pushing to `main`.
 - French in the issue, the commit or the branch name: translate.
 

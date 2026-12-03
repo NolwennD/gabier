@@ -60,7 +60,7 @@ is the root of a worktree), `<folder>/<name of the project>-<hash of its path>.s
 (`/tmp/gabier-<uid>` when it is not set), so **a worker runs `gabier` in its worktree with no prefix and no variable**:
 two worktrees have two daemons, and a command run in one never reaches the other. `GABIER_SOCKET` still replaces the
 socket, for a test. The worker ends with `gabier stop`, run in its worktree, before its report; the supervisor stops the
-daemon of another worktree with `GABIER_PROJECT=<worktree> gabier stop`. The skills `ticket` and `ship` run
+daemon of another worktree with `GABIER_PROJECT=<worktree> gabier stop`. The skills `ticket` and `gabier-ship` run
 `scripts/stop-stray-daemons.sh`, which stops the daemon of a worktree that no longer exists, for a worker that was
 stopped before it could.
 

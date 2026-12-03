@@ -1,10 +1,10 @@
 ---
-name: ship
-description: Take the branch of a ticket to main once the subagent says it is ready — have it reviewed once by a neutral Java reviewer, turn the findings into tickets, then merge it fast-forward, close the issue, clean up the worktree and move on to the next ticket. Use when the subagent reports it is ready for review, or when the user says "ship", "livre" or "merge".
+name: gabier-ship
+description: Take the branch of a ticket to main once the subagent says it is ready — have it reviewed once by a neutral Java reviewer, turn the findings into tickets, then merge it fast-forward, close the issue, clean up the worktree and move on to the next ticket. Use when the subagent reports it is ready for review, or when the user says "gabier-ship", "livre" or "merge".
 argument-hint: '<branch of the ticket>'
 ---
 
-# Ship
+# Gabier ship
 
 **START NOW. Do not greet, do not ask whether to continue.** Shipping is the end of the task (`.claude/rules/workflow.md`,
 "Ending a task"), and it is autonomous: execute end-to-end without confirmation. Stop only on a hard error: a refusal
@@ -30,7 +30,7 @@ gate (`.claude/rules/workflow.md`, "Ending a task").
 git rev-parse --abbrev-ref HEAD; git worktree list --porcelain; git remote
 ```
 
-- The main checkout is not on `main`. Refuse: "Run `ship` from the main checkout, on `main`."
+- The main checkout is not on `main`. Refuse: "Run `gabier-ship` from the main checkout, on `main`."
 - No `origin` remote, or the local `main` is not the `origin/main` (`git fetch origin && git rev-list --count main...origin/main`
   is not 0). Refuse: "`main` and `origin/main` differ: push or pull `main` first."
 - The branch has no worktree in the list, or no commit ahead of `main` (`git rev-list --count main..<branch>`).

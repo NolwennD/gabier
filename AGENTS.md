@@ -44,7 +44,7 @@ To format or check every Java file by hand: `hk fix --all` and `hk check --all`.
 ## Rules and skills
 
 The way of working, the quality gates, the logbook of issues and the use of gabier on gabier are in `.claude/rules/`
-(`workflow.md`, `quality.md`, `logbook.md`, `dogfooding.md`); the procedures (`ticket`, `ship`, `verify`,
+(`workflow.md`, `quality.md`, `logbook.md`, `dogfooding.md`); the procedures (`ticket`, `gabier-ship`, `verify`,
 `add-daemon-method`, `add-scenario`) are in `.claude/skills/`. Read them before changing code: they are not repeated here.
 
 ## Releasing
