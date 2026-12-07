@@ -1968,7 +1968,7 @@ public final class Scenarios {
 
     /**
      * Every scenario of the catalogue, those of {@link PackageMoveScenarios}, {@link PackageRenameScenarios}, {@link
-     * CleanUpScenarios}, {@link CodeActionScenarios} and {@link FailedRenameScenarios} included.
+     * CleanUpScenarios}, {@link CodeActionScenarios}, {@link RecordRenameScenarios} and {@link FailedRenameScenarios} included.
      */
     public static List<Scenario> all() {
         return Stream.of(
@@ -1977,6 +1977,7 @@ public final class Scenarios {
                         PackageRenameScenarios.all(),
                         CleanUpScenarios.all(),
                         CodeActionScenarios.all(),
+                        RecordRenameScenarios.all(),
                         FailedRenameScenarios.all(),
                         ProjectDiagnosticsScenarios.all())
                 .flatMap(List::stream)

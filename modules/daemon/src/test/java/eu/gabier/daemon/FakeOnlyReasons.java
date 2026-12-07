@@ -13,8 +13,8 @@ final class FakeOnlyReasons {
                     + " a test needs";
     static final String JDTLS_DIED = "a real jdtls does not die, or fail to start, on demand";
     static final String JDTLS_FAILS =
-            "a real jdtls declines, answers, or fails with its internal error (the replay of a record component shows"
-                    + " it); any other failure cannot be provoked";
+            "a real jdtls declines, answers, or fails with its internal error (the replay of the name of a module"
+                    + " shows it); any other failure cannot be provoked";
     static final String MALFORMED_ANSWER =
             "a real jdtls answers what its handlers build; an answer that lacks a part of it, or edits another file,"
                     + " cannot be provoked";

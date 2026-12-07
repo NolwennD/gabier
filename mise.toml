@@ -16,8 +16,8 @@ version = "0.7.0"
 # jdtls, change both values together: the version (another milestone of
 # https://download.eclipse.org/jdtls/milestones/; never the unpinned snapshots) and the sha256 of its archive
 # (`sha256sum` of the file that `<milestone>/latest.txt` names, compared with the `.sha256` Eclipse publishes next to it).
-jdtls_version = "1.63.0"
-jdtls_sha256 = "b1f2abe0b3cccb462cf64fb4a5587c7d09df60cf8be7748b152cbd89d018bdc4"
+jdtls_version = "1.64.0"
+jdtls_sha256 = "3621cbc4649c676873676bfde8bcf07bf3ed08da19e04bd98ab8aff5debdf6fd"
 
 [env]
 # Outside the repository: every worktree shares one install.

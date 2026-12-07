@@ -167,10 +167,13 @@ class GuideTest {
     }
 
     @Test
-    void aRecordComponentSaysWhatJdtlsDoesWithACompactConstructor() {
+    void aRecordComponentSaysWhatJdtlsRenamesWithAConstructorAndAnAccessor() {
         var section = sectionOf("### Rename a component of a record");
 
-        assertThat(section).contains("compact constructor").contains("language-server-request-failed");
+        assertThat(section.replaceAll("\\s+", " "))
+                .contains("in a compact or an explicit canonical constructor")
+                .contains("`label()` becomes `caption()`")
+                .doesNotContain("language-server-request-failed");
     }
 
     @Test

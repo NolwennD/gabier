@@ -289,7 +289,11 @@ class ScenariosTest {
                         "apply-a-rewrite-of-a-concatenation",
                         "apply-an-action-that-is-a-command",
                         "rename-a-component-of-a-record-with-a-compact-constructor",
+                        "rename-a-component-of-a-record-from-a-call-of-its-accessor",
                         "rename-a-component-of-a-record-with-an-explicit-canonical-constructor",
+                        "rename-the-parameter-of-an-explicit-canonical-constructor",
+                        "rename-a-component-of-a-record-with-an-explicit-accessor",
+                        "rename-a-component-of-a-record-from-its-explicit-accessor",
                         "rename-the-name-of-a-module",
                         "diagnostics-of-the-whole-project",
                         "diagnostics-of-the-whole-project-while-the-server-imports");
@@ -445,8 +449,6 @@ class ScenariosTest {
                         LanguageServerErrorKey.INVALID_NAME,
                         LanguageServerErrorKey.NO_SUCH_SYMBOL,
                         LanguageServerErrorKey.NOT_READY,
-                        LanguageServerErrorKey.REQUEST_FAILED,
-                        LanguageServerErrorKey.REQUEST_FAILED,
                         LanguageServerErrorKey.REQUEST_FAILED);
     }
 

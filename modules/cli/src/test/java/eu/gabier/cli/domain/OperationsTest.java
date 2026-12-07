@@ -90,6 +90,16 @@ class OperationsTest {
     }
 
     @Test
+    void tellsThatAComponentOfARecordIsRenamedWithItsAccessorAndItsConstructors() {
+        assertThat(Operations.RENAME.notes().replaceAll("\\s+", " "))
+                .contains("A component of a record is renamed with its accessor, an explicit one included (label()"
+                        + " becomes caption())")
+                .contains("from the accessor (its name or a call) or from the parameter of an explicit canonical"
+                        + " constructor")
+                .doesNotContain("by hand");
+    }
+
+    @Test
     void speaksOfNoWordOfTheCommandLineWhereAnotherFrontEndReadsIt() {
         var described = List.of(Operations.START, Operations.RENAME, Operations.RENAME_TOKEN, Operations.CLEANUP);
 

@@ -475,14 +475,6 @@ class RenameTest {
         }
 
         @Test
-        void relaysTheFailureOfTheServerOnARecordComponentAndWritesNothing() throws IOException {
-            assertRefused(
-                    FailedRenameScenarios.RENAME_A_COMPONENT_OF_A_RECORD_WITH_A_COMPACT_CONSTRUCTOR,
-                    LanguageServerErrorKey.REQUEST_FAILED,
-                    "The language server failed on the request, with its error -32603: Internal error.");
-        }
-
-        @Test
         void relaysTheFailureOfTheServerOnTheNameOfAModuleAndWritesNothing() throws IOException {
             assertRefused(
                     FailedRenameScenarios.RENAME_THE_NAME_OF_A_MODULE,
