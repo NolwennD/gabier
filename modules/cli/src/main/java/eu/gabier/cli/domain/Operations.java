@@ -53,7 +53,17 @@ public final class Operations {
                  mise.toml or .sdkmanrc whose environment no project is bound to (the version differs from the one\
                  the projects ask for), and two places that choose different JDKs for one environment (the first is\
                  used). They are the member jdks of the result (bindings, each with environment, home and source,\
-                 and warnings), absent while there is nothing to say.\
+                 and warnings), absent while there is nothing to say.
+                The Maven build of the project: the settings java.configuration.maven.lifecycleMappings,\
+                 defaultMojoExecutionAction, notCoveredPluginExecutionSeverity, userSettings and globalSettings of\
+                 .vscode/settings.json are given to jdtls as they are when it starts, with a path that is not absolute\
+                 read against the folder of the project. They decide which plugin executions the import runs: a\
+                 lifecycleMappings file in the format of m2e (lifecycleMappingMetadata, pluginExecutions, an action\
+                 ignore or execute) wins over what a plugin describes for itself, and defaultMojoExecutionAction is\
+                 the action for an execution that nothing describes. The executions run in the build that follows the\
+                 import, a moment after jdtls is ready. The file is read when jdtls starts, so a change counts once the\
+                 daemon is stopped and started again, on a kept workspace too. A setting that is not text is left out\
+                 and shown as a warning among the jdks. The pom.xml and the Maven build of the CI stay as they are.\
                 """, List.of(), List.of());
 
     public static final Operation START = new Operation(

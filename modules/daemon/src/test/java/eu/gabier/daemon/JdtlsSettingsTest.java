@@ -99,6 +99,28 @@ class JdtlsSettingsTest {
     }
 
     @Test
+    void thePreferencesAlsoGiveTheMavenSettingsOfTheProjectNextToTheJdks() {
+        var jdk = new JdtlsRuntimes.Jdk("JavaSE-25", Path.of("/jdk25"), "25.0.2");
+        var maven = new MavenSettings(Map.of("lifecycleMappings", "/project/mapping.xml"), List.of());
+
+        assertThat(JdtlsSettings.javaPreferences(List.of(jdk), maven))
+                .extractingByKey("java", as(InstanceOfAssertFactories.MAP))
+                .containsEntry(
+                        "configuration",
+                        Map.of(
+                                "runtimes",
+                                JdtlsRuntimes.configuration(List.of(jdk)).get("runtimes"),
+                                "maven",
+                                Map.of("lifecycleMappings", "/project/mapping.xml")))
+                .hasSize(4);
+        assertThat(JdtlsSettings.javaPreferences(List.of(), maven))
+                .extractingByKey("java", as(InstanceOfAssertFactories.MAP))
+                .containsEntry("configuration", Map.of("maven", Map.of("lifecycleMappings", "/project/mapping.xml")));
+        assertThat(JdtlsSettings.javaPreferences(List.of(), new MavenSettings(Map.of(), List.of())))
+                .isEqualTo(JdtlsSettings.javaPreferences());
+    }
+
+    @Test
     void choosesTheJdksAsTheDaemonDoesUnlessTheTestGivesOtherSources() {
         var settings = JdtlsSettings.of(Path.of("/work/project"), List.of(), Duration.ofSeconds(1));
         var others = new RuntimeSources(List.of());

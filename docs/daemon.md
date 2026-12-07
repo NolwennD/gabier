@@ -435,6 +435,31 @@ and the warnings, among them an environment that jdtls bound to another folder t
 the result of `status` (see [the protocol](protocol.md)). The daemon asks jdtls for the JDK of each project at every start, a
 workspace that is not kept included.
 
+**The Maven settings of the project.** A project whose build runs a plugin that m2e runs at import (a Maven project that
+runs `frontend-maven-plugin`: its goals `install-node-and-npm` or `npm` are described, in the plugin, as to be run) has
+those goals run by the import, and the `pom.xml` is not the place to stop that when the CI builds with Maven. jdtls has settings for it,
+and the daemon gives it those of `.vscode/settings.json`, as they are, in its initialization options, with the settings of
+the imports and the JDKs: `java.configuration.maven.lifecycleMappings` (the path of a file in the format of m2e,
+`lifecycleMappingMetadata`), `defaultMojoExecutionAction` (`ignore` by default, or `execute`: what jdtls does with an
+execution that no mapping and no plugin describes), `notCoveredPluginExecutionSeverity`, `userSettings` and `globalSettings`
+(the files of settings of Maven). They are the `Preferences` of the Eclipse JDT LS; the daemon adds none and checks none of
+their values, so a value that jdtls does not understand is its answer, and a setting that is not text (it cannot be given) is
+left out with a warning, in the log and in `gabier status`. A path that is not absolute is read against the folder of the
+project, as a committed file must serve every machine. The class is `MavenSettings`; the other settings of the file are
+not read. What the real jdtls 1.64.0 does with them (`JdtlsMavenReplayTest`, run by `./gradlew jdtlsProbe`, which needs a
+network for the plugins): the executions are run by the build that follows the import, after jdtls says it is ready, so a
+run is seen by its files and never by a delay; a mapping that ignores `maven-resources-plugin:resources` (which the plugin
+describes as to be run) keeps the file from being copied, and one that executes `maven-antrun-plugin:run` (which nothing
+describes) runs it; `defaultMojoExecutionAction` set to `execute` runs that execution with no mapping; `userSettings` is
+read (a `localRepository` in it is the one the plugins are fetched in); a profile of the `pom.xml` that only m2e activates
+(`<property><name>m2e.version</name></property>`) applies to the executions of the import. The settings are read when jdtls
+starts, so a change counts at the next start of the daemon, **on a kept workspace too**: a workspace imported with a mapping
+and started again with none runs the executions, and one imported with none and started again with a mapping does not, with
+no change to the `pom.xml`. The settings are in the initialization options, not in a `workspace/didChangeConfiguration`: a
+configuration sent to a jdtls that has imported the project did not make it ignore the execution (observed once, not
+replayed), so no start of the daemon is skipped for it. `notCoveredPluginExecutionSeverity` and `globalSettings` are given
+and not observed.
+
 *What is removed, and when.* A workspace is the user's cache, a folder of the cache of gabier. A daemon that opens a workspace
 removes the ones of projects whose folder no longer exists (a deleted worktree) and that no daemon holds. `rm -r
 <cache>/jdtls-*/workspaces` removes them all, which only makes the next starts first starts. The temporary data folders

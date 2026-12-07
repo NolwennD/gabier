@@ -18,6 +18,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import org.eclipse.lsp4j.DidChangeConfigurationParams;
 import org.eclipse.lsp4j.DidChangeWatchedFilesParams;
 import org.eclipse.lsp4j.ExecuteCommandParams;
@@ -61,6 +62,8 @@ final class JdtlsSession implements AutoCloseable {
     private List<Jdk> bound = List.of();
     /** What the project chose for the JDKs of its environments ({@link RuntimeSources}), read when the start began. */
     private RuntimeSources.Chosen chosen = new RuntimeSources.Chosen(List.of(), List.of());
+
+    private MavenSettings maven = new MavenSettings(Map.of(), List.of());
     /** The JDKs the projects are bound to and who chose them, as {@code status} says them. */
     private volatile ProjectJdks jdks = ProjectJdks.NONE;
 
@@ -316,8 +319,14 @@ final class JdtlsSession implements AutoCloseable {
         chosen.choices()
                 .forEach(choice -> log.accept("JDK chosen for " + choice.jdk().name() + ", " + choice.source() + ": "
                         + choice.jdk().home()));
+        maven = MavenSettings.read(settings.projectRoot());
+        maven.warnings().forEach(warning -> log.accept("Maven: " + warning));
+        if (!maven.values().isEmpty()) {
+            log.accept("Maven settings of .vscode/settings.json given to jdtls: "
+                    + maven.values().keySet().stream().sorted().collect(Collectors.joining(", ")));
+        }
         initialize.setInitializationOptions(Map.of(
-                "settings", JdtlsSettings.javaPreferences(chosen.jdks()),
+                "settings", JdtlsSettings.javaPreferences(chosen.jdks(), maven),
                 "extendedClientCapabilities", JdtlsCapabilities.extended()));
         watch.await("the answer to initialize", () -> server.initialize(initialize));
         // Telling jdtls that the client is ready is part of the wait: writing to a jdtls that died throws.
@@ -328,7 +337,15 @@ final class JdtlsSession implements AutoCloseable {
         projects = importedProjects();
         bound = boundRuntimes();
         pinTheRuntimes();
-        jdks = JdtlsRuntimes.describe(bound, chosen);
+        jdks = withTheMavenWarnings(JdtlsRuntimes.describe(bound, chosen));
+    }
+
+    /** What {@code status} says of the JDKs, and, under it, what is wrong with the Maven settings of the project. */
+    private ProjectJdks withTheMavenWarnings(ProjectJdks described) {
+        var warnings = new ArrayList<>(described.warnings());
+        warnings.addAll(maven.warnings());
+
+        return new ProjectJdks(described.bindings(), warnings);
     }
 
     /**

@@ -27,3 +27,11 @@ Done when:
   the guide (`docs/improve.md`, skill `extend-guide`: an import that is slow because a plugin runs at import, and the two
   ways of keeping it from running, the profile of the `pom.xml` that only m2e activates and the lifecycle mapping) say it;
 - `bin/ci` passes.
+
+## Settings that give the behaviour (observed on jdtls 1.64.0, `JdtlsMavenReplayTest`)
+
+Given in `initializationOptions.settings.java.configuration.maven`: `lifecycleMappings` (a mapping file of m2e, which
+wins over what a plugin ships and over `defaultMojoExecutionAction`), `defaultMojoExecutionAction` (`execute` runs an
+execution nothing describes), `userSettings` (read), `notCoveredPluginExecutionSeverity` and `globalSettings` (relayed,
+not observed). The executions run in the build after `ServiceReady`. A change counts at the next start, on a kept
+workspace too.

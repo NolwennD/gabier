@@ -60,6 +60,9 @@ class GuideQuestionsTest {
                 question("replace this wrapper method by its body", "A call that hides what it does"),
                 question("rename a record component", "Rename a component of a record"),
                 question("rename the package, the tests keep the old package", "The package of one source set"),
+                question(
+                        "the import is slow because a maven plugin runs at import",
+                        "An import that is slow because a Maven plugin runs"),
                 // What jdtls does not offer.
                 question("invert this if", "An `if` whose branches must trade places"),
                 // The same task in other words (the review of 04-11-2026), written before the guide was changed.

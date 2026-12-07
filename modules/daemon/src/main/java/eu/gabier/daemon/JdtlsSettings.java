@@ -104,11 +104,29 @@ record JdtlsSettings(
      * its first import.
      */
     static Map<String, Object> javaPreferences(List<Jdk> runtimes) {
-        if (runtimes.isEmpty()) {
+        return javaPreferences(runtimes, new MavenSettings(Map.of(), List.of()));
+    }
+
+    /**
+     * The preferences of {@link #javaPreferences(List)} with the Maven settings the project gave ({@code
+     * java.configuration.maven.*}, see {@link MavenSettings}), as jdtls takes them from the initialization options of
+     * its client: it applies the lifecycle mappings and the default action before it imports the projects, so a
+     * plugin execution they ignore is not run by the import (observed on the real jdtls, {@code
+     * JdtlsMavenReplayTest}).
+     */
+    static Map<String, Object> javaPreferences(List<Jdk> runtimes, MavenSettings maven) {
+        if (runtimes.isEmpty() && maven.values().isEmpty()) {
             return javaPreferences();
         }
+        Map<String, Object> configuration = new HashMap<>();
+        if (!runtimes.isEmpty()) {
+            configuration.putAll(JdtlsRuntimes.configuration(runtimes));
+        }
+        if (!maven.values().isEmpty()) {
+            configuration.put("maven", maven.values());
+        }
         Map<String, Object> java = new HashMap<>(javaSection());
-        java.put("configuration", JdtlsRuntimes.configuration(runtimes));
+        java.put("configuration", configuration);
 
         return Map.of("java", java);
     }

@@ -1096,6 +1096,53 @@ class JdtlsSessionTest {
         }
 
         @Test
+        void givesJdtlsTheMavenSettingsOfTheProjectInItsInitializationOptions() throws Exception {
+            Files.createDirectories(project.resolve(".vscode"));
+            Files.writeString(project.resolve(".vscode/settings.json"), """
+                {"java.configuration.maven.lifecycleMappings": "mapping.xml",
+                 "java.configuration.maven.defaultMojoExecutionAction": "execute"}
+                """);
+            fake.listsProjects(URI_A);
+
+            try (var session = start(fake)) {
+                var maven = new MavenSettings(
+                        Map.of(
+                                "lifecycleMappings",
+                                project.resolve("mapping.xml").toString(),
+                                "defaultMojoExecutionAction",
+                                "execute"),
+                        List.of());
+                assertThat(new Gson().toJsonTree(fake.initializeParams().getInitializationOptions()))
+                        .isEqualTo(new Gson()
+                                .toJsonTree(Map.of(
+                                        "settings",
+                                        JdtlsSettings.javaPreferences(List.of(), maven),
+                                        "extendedClientCapabilities",
+                                        JdtlsCapabilities.extended())));
+                assertThat(fake.configurations()).isEmpty();
+                assertThat(log)
+                        .contains("Maven settings of .vscode/settings.json given to jdtls: defaultMojoExecutionAction,"
+                                + " lifecycleMappings");
+            }
+        }
+
+        @Test
+        void saysInTheLogAndInTheStatusWhichMavenSettingCouldNotBeGiven() throws Exception {
+            Files.createDirectories(project.resolve(".vscode"));
+            Files.writeString(project.resolve(".vscode/settings.json"), """
+                {"java.configuration.maven.userSettings": 12}
+                """);
+            fake.listsProjects(URI_A);
+
+            try (var session = start(fake)) {
+                var warning = "ignored java.configuration.maven.userSettings of .vscode/settings.json: it is not text";
+                assertThat(session.jdks().warnings()).containsExactly(warning);
+                assertThat(log).contains("Maven: " + warning);
+                assertThat(log).noneMatch(line -> line.startsWith("Maven settings of "));
+            }
+        }
+
+        @Test
         void bindsTheJdkJdtlsDrawsAndSaysWhyWhenASourceFoundTheChoiceWrong() throws Exception {
             Path drawn = jdk("25.0.4");
             choosingNothingButWarning("the test source names no JDK at /nowhere");

@@ -158,6 +158,41 @@ Limits: jdtls renames the package in the source folder of the file only. The sam
 on a file of that source set. Sub-packages keep their names. `module-info.java`, string literals and build files are
 text edits that gabier does not do. See `gabier help rename`.
 
+### An import that is slow because a Maven plugin runs
+
+Words: slow import, import takes long, maven plugin runs at import, frontend-maven-plugin, npm at import, m2e
+
+Ask: two ways to keep jdtls from running the goals of a plugin at import, and the first leaves the `pom.xml` as it is.
+In `.vscode/settings.json`, give jdtls a lifecycle mapping that ignores them:
+`"java.configuration.maven.lifecycleMappings": "config/m2e/mapping.xml"`, a path read against the folder of the project,
+then stop the daemon and start it again (the next command starts one). Or, in the `pom.xml`, a profile that only m2e
+activates (`<activation><property><name>m2e.version</name></property></activation>`) and that sets what skips them.
+
+Before (a plugin describes its goals as to be run, so the import runs them):
+
+```xml
+<plugin>
+  <groupId>com.github.eirslett</groupId><artifactId>frontend-maven-plugin</artifactId>...
+</plugin>
+```
+
+After, `config/m2e/mapping.xml`:
+
+```xml
+<lifecycleMappingMetadata><pluginExecutions><pluginExecution>
+  <pluginExecutionFilter><groupId>com.github.eirslett</groupId><artifactId>frontend-maven-plugin</artifactId>
+    <versionRange>[0,)</versionRange><goals><goal>npm</goal></goals></pluginExecutionFilter>
+  <action><ignore/></action>
+</pluginExecution></pluginExecutions></lifecycleMappingMetadata>
+```
+
+Limits: the mapping of the project wins over the one the plugin ships. The executions run in the build that follows the
+import, a moment after jdtls is ready, and the settings are read when jdtls starts, on a kept workspace too, so a change
+counts after the daemon is stopped and started again. `java.configuration.maven.defaultMojoExecutionAction` (`execute`
+or `ignore`) is what jdtls does with an execution that nothing describes; `userSettings` and `globalSettings` are the
+files of settings of Maven. A setting that is not text is left out and shown as a warning by `gabier status`. See
+`gabier help status`.
+
 ## The language: clean-ups of jdtls
 
 These are the 19 identifiers of `gabier help cleanup`. Each rewrites every place of the file it applies to. A clean-up
