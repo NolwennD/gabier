@@ -597,7 +597,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
 
             /**
              * The details of a refusal for {@code SIGNATURE_NOT_CHANGEABLE} are what the server said, if it said
-             * something, or an empty text when it found the method, gave no change and said nothing; those of one for {@code NO_SUCH_PARAMETER} are the name, then the parameters of the method.
+             * something, or an empty text when it found the method, gave no change and said nothing; those of one for
+             * {@code NO_SUCH_PARAMETER} are the name, then the parameters of the method.
              */
             @Override
             public LanguageServerException refusal(LanguageServerErrorKey key, List<String> details) {
