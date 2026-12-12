@@ -22,7 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** The tools that the server lists are generated from the descriptors of the operations, and from nothing else. */
 class ToolsTest {
 
-    /** The operations that are no tool: the ones the server runs itself, and the ones that answer more than once. */
+    /** The operations whose tool names no file, so that it takes the folder of the caller. */
     private static final List<Operation> NAMING_NO_FILE = List.of(
             Operations.STATUS,
             Operations.DIAGNOSTICS_ALL,
@@ -30,6 +30,7 @@ class ToolsTest {
             Operations.TEST,
             Operations.TEST_CHANGED);
 
+    /** The operations that are no tool: the ones the server runs itself, and the ones that answer more than once. */
     private static final List<Operation> NOT_TOOLS = List.of(
             Operations.START, Operations.STOP, Operations.WATCH, Operations.WATCH_ALL, Operations.WATCH_AFFECTED_TESTS);
 
