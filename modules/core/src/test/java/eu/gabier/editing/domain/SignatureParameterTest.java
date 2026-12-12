@@ -34,6 +34,31 @@ class SignatureParameterTest {
                 .isEqualTo(new SignatureParameter.Added("String...", "names", "\"x\""));
     }
 
+    @Test
+    void theValueStartsAfterTheFirstEqualSignThatIsNotInAnAnnotation() {
+        assertThat(SignatureParameter.of("@Size(max=3) String s=\"\""))
+                .isEqualTo(new SignatureParameter.Added("@Size(max=3) String", "s", "\"\""));
+        assertThat(SignatureParameter.of("String @Size(min = 1, max = 3) [] names=new String[0]"))
+                .isEqualTo(new SignatureParameter.Added("String @Size(min = 1, max = 3) []", "names", "new String[0]"));
+        assertThat(SignatureParameter.of("@Each(of=@Size(max=3)) String s=null"))
+                .isEqualTo(new SignatureParameter.Added("@Each(of=@Size(max=3)) String", "s", "null"));
+    }
+
+    @Test
+    void aParenthesisOrAnEqualSignInALiteralOfAnAnnotationIsNotReadAsOne() {
+        assertThat(SignatureParameter.of("@Match(\"\\\")=\") String s=null"))
+                .isEqualTo(new SignatureParameter.Added("@Match(\"\\\")=\") String", "s", "null"));
+        assertThat(SignatureParameter.of("@Split(by=')', or='\\'') String s=\"=\""))
+                .isEqualTo(new SignatureParameter.Added("@Split(by=')', or='\\'') String", "s", "\"=\""));
+    }
+
+    @Test
+    void anAnnotatedParameterToAddNeedsAValueToo() {
+        assertThatExceptionOfType(EditingException.class)
+                .isThrownBy(() -> SignatureParameter.of("@Size(max=3) String s"))
+                .satisfies(refused -> assertThat(refused.key()).isEqualTo(EditingErrorKey.NOT_A_PARAMETER));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"", " ", "int limit", "limit=1", "int limit=", "int limit= ", "=1", " = ", "two words"})
     void refusesAWordThatIsNeither(String text) {

@@ -18,7 +18,8 @@ import java.util.Map;
  * The contract scenarios of the change of the signature of a method ({@code gabier change-signature}), kept apart from
  * {@link Scenarios} for their size: they are part of its catalogue ({@link Scenarios#all()}) and are replayed like the
  * others. The project is an interface {@code Pricing} with a method of three parameters, the last of which nothing
- * uses, an implementation, and a class of another package that calls it twice.
+ * uses, an implementation, a class of another package that calls it twice, a class with a constructor that has a
+ * Javadoc, a file with no type of its name and an annotation for types.
  *
  * <ul>
  *   <li>jdtls is asked for the signature first ({@code java/getChangeSignatureInfo}, which gives the parameters and
@@ -38,34 +39,79 @@ public final class SignatureScenarios {
     private static final Path PRICING = Path.of("src/main/java/demo/Pricing.java");
     private static final Path FLAT = Path.of("src/main/java/demo/FlatPricing.java");
     private static final Path CHECKOUT = Path.of("src/main/java/demo/app/Checkout.java");
+    private static final Path MONEY = Path.of("src/main/java/demo/Money.java");
+    private static final Path ODD = Path.of("src/main/java/demo/Odd.java");
+    private static final Path SIZE = Path.of("src/main/java/demo/Size.java");
     private static final Path ELSEWHERE = Path.of("../outside/Elsewhere.java");
 
-    private static final Map<Path, String> PROJECT = Map.of(PRICING, """
-        package demo;
+    private static final Map<Path, String> PROJECT =
+            Map.of(PRICING, """
+                package demo;
 
-        public interface Pricing {
-            int price(int quantity, int unit, String currency);
-        }
-        """, FLAT, """
-        package demo;
+                public interface Pricing {
+                    int price(int quantity, int unit, String currency);
+                }
+                """, FLAT, """
+                package demo;
 
-        public class FlatPricing implements Pricing {
-            @Override
-            public int price(int quantity, int unit, String currency) {
-                return quantity * unit;
-            }
-        }
-        """, CHECKOUT, """
-        package demo.app;
+                public class FlatPricing implements Pricing {
+                    @Override
+                    public int price(int quantity, int unit, String currency) {
+                        return quantity * unit;
+                    }
+                }
+                """, CHECKOUT, """
+                package demo.app;
 
-        import demo.Pricing;
+                import demo.Pricing;
 
-        public class Checkout {
-            public int total(Pricing pricing) {
-                return pricing.price(2, 30, "EUR") + pricing.price(1, 5, "CHF");
-            }
-        }
-        """);
+                public class Checkout {
+                    public int total(Pricing pricing) {
+                        return pricing.price(2, 30, "EUR") + pricing.price(1, 5, "CHF");
+                    }
+                }
+                """, MONEY, """
+                package demo;
+
+                public class Money {
+                    private final int cents;
+
+                    /**
+                     * An amount.
+                     *
+                     * @param cents how much
+                     */
+                    public Money(int cents) {
+                        this.cents = cents;
+                    }
+
+                    public static Money zero() {
+                        return new Money(0);
+                    }
+
+                    public int cents() {
+                        return cents;
+                    }
+                }
+                """, ODD, """
+                package demo;
+
+                class Other {
+                    int twice(int amount) {
+                        return amount * 2;
+                    }
+                }
+                """, SIZE, """
+                package demo;
+
+                import java.lang.annotation.ElementType;
+                import java.lang.annotation.Target;
+
+                @Target(ElementType.TYPE_USE)
+                public @interface Size {
+                    int max();
+                }
+                """);
 
     /** A parameter added at the end of a method of an interface: the implementation gets it, and every call the value. */
     public static final Scenario ADD_A_PARAMETER = new Scenario(
@@ -140,6 +186,91 @@ public final class SignatureScenarios {
                             replace(6, 29, 6, 41, "2, 30, \"EUR\", java.util.List.of()"),
                             replace(6, 59, 6, 70, "1, 5, \"CHF\", java.util.List.of()"))))));
 
+    /** A constructor is changed as a method is, and its Javadoc gets a line to complete for the added parameter. */
+    public static final Scenario ADD_A_PARAMETER_TO_A_CONSTRUCTOR = new Scenario(
+            "add-a-parameter-to-a-constructor",
+            PROJECT,
+            new Request.ChangeSignature(
+                    MONEY,
+                    new Position(10, 11),
+                    List.of(new Kept("cents"), new Added("String", "currency", "\"EUR\""))),
+            new Answer.SignatureChanged(new ChangeSet(List.of(edits(
+                    MONEY,
+                    replace(9, 0, 9, 0, "     * @param currency TODO\n"),
+                    replace(10, 17, 10, 26, "int cents, String currency"),
+                    replace(15, 25, 15, 26, "0, \"EUR\""))))));
+
+    /** jdtls takes an annotation with an attribute on the dimensions of an array, after the type of its elements. */
+    public static final Scenario ADD_AN_ARRAY_PARAMETER_WITH_AN_ANNOTATION = new Scenario(
+            "add-an-array-parameter-with-an-annotation",
+            PROJECT,
+            new Request.ChangeSignature(
+                    PRICING,
+                    new Position(3, 8),
+                    List.of(
+                            new Kept("quantity"),
+                            new Kept("unit"),
+                            new Kept("currency"),
+                            new Added("String @Size(max=3) []", "labels", "new String[0]"))),
+            new Answer.SignatureChanged(new ChangeSet(List.of(
+                    edits(
+                            PRICING,
+                            replace(
+                                    3,
+                                    14,
+                                    3,
+                                    53,
+                                    "int quantity, int unit, String currency, String @Size(max = 3) [] labels")),
+                    edits(
+                            FLAT,
+                            replace(
+                                    4,
+                                    21,
+                                    4,
+                                    60,
+                                    "int quantity, int unit, String currency, String @Size(max = 3) [] labels")),
+                    edits(
+                            CHECKOUT,
+                            replace(6, 29, 6, 41, "2, 30, \"EUR\", new String[0]"),
+                            replace(6, 59, 6, 70, "1, 5, \"CHF\", new String[0]"))))));
+
+    /** An annotation before the type of an added parameter: jdtls refuses the type. */
+    public static final Scenario ADD_A_PARAMETER_WITH_AN_ANNOTATION_BEFORE_ITS_TYPE = new Scenario(
+            "add-a-parameter-with-an-annotation-before-its-type",
+            PROJECT,
+            new Request.ChangeSignature(
+                    PRICING,
+                    new Position(3, 8),
+                    List.of(
+                            new Kept("quantity"),
+                            new Kept("unit"),
+                            new Kept("currency"),
+                            new Added("@Size(max=3) String", "label", "\"\""))),
+            new Answer.Refused(
+                    LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE, List.of("the type is not a valid one")));
+
+    /** An annotation inside a type argument: jdtls fails on the request. */
+    public static final Scenario ADD_A_PARAMETER_WITH_AN_ANNOTATED_TYPE_ARGUMENT = new Scenario(
+            "add-a-parameter-with-an-annotated-type-argument",
+            PROJECT,
+            new Request.ChangeSignature(
+                    PRICING,
+                    new Position(3, 8),
+                    List.of(
+                            new Kept("quantity"),
+                            new Kept("unit"),
+                            new Kept("currency"),
+                            new Added("java.util.List<@Size(max=3) String>", "labels", "java.util.List.of()"))),
+            new Answer.Refused(LanguageServerErrorKey.REQUEST_FAILED, List.of("-32603", "Internal error.")));
+
+    /** jdtls finds the method of a file that has no type of its name, and gives neither a change nor a reason. */
+    public static final Scenario CHANGE_SIGNATURE_IN_A_FILE_WITH_NO_TYPE_OF_ITS_NAME = new Scenario(
+            "change-a-signature-in-a-file-with-no-type-of-its-name",
+            PROJECT,
+            new Request.ChangeSignature(
+                    ODD, new Position(3, 8), List.of(new Kept("amount"), new Added("int", "factor", "2"))),
+            new Answer.Refused(LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE, List.of("")));
+
     /** A call is not the declaration: jdtls has no signature to change there. */
     public static final Scenario CHANGE_SIGNATURE_AT_A_CALL = new Scenario(
             "change-the-signature-at-a-call",
@@ -199,6 +330,11 @@ public final class SignatureScenarios {
                 REORDER_PARAMETERS,
                 REMOVE_A_PARAMETER,
                 ADD_A_PARAMETER_OF_A_TYPE_TO_IMPORT,
+                ADD_A_PARAMETER_TO_A_CONSTRUCTOR,
+                ADD_AN_ARRAY_PARAMETER_WITH_AN_ANNOTATION,
+                ADD_A_PARAMETER_WITH_AN_ANNOTATION_BEFORE_ITS_TYPE,
+                ADD_A_PARAMETER_WITH_AN_ANNOTATED_TYPE_ARGUMENT,
+                CHANGE_SIGNATURE_IN_A_FILE_WITH_NO_TYPE_OF_ITS_NAME,
                 CHANGE_SIGNATURE_AT_A_CALL,
                 CHANGE_SIGNATURE_OF_AN_IMPLEMENTATION,
                 KEEP_A_PARAMETER_THE_METHOD_DOES_NOT_HAVE,

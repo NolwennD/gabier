@@ -45,6 +45,10 @@ final class JdtlsCapabilities {
      * the client says it can choose: {@code advancedOrganizeImportsSupport} makes {@code source.organizeImports} ask
      * for the choice, with {@code java.action.organizeImports.chooseImports}, and {@code executeClientCommandSupport}
      * lets jdtls send that command to the client ({@code workspace/executeClientCommand}).
+     *
+     * <p>{@code moveRefactoringConfirmationSupport} is left out: with it, jdtls answers a move that has a problem of the
+     * level of an error with the problem and a token in place of the edit ({@code MoveHandler.createMoveEdit}, for every
+     * kind of move), and nothing of gabier confirms a move by sending the token back. Without it, the move is written.
      */
     static Map<String, Object> extended() {
         return Map.of("advancedOrganizeImportsSupport", true, "executeClientCommandSupport", true);

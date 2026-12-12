@@ -109,6 +109,28 @@ class MoveMemberTest {
     }
 
     @Test
+    void movesAnInstanceMethodToTheTypeOfAFieldAndTheCallGoesThroughIt() throws IOException {
+        var request = (Request.MoveInstanceMethod) project(MemberMoveScenarios.MOVE_AN_INSTANCE_METHOD_TO_A_FIELD);
+
+        instanceMove().apply(request.file(), request.position(), request.target());
+
+        assertThat(text(SHOP)).doesNotContain("size").contains("public final Tag tag = new Tag();");
+        assertThat(text(TAG)).contains("public int size(int count) {\n        return width() * count;");
+        assertThat(text(TILL)).contains("return shop.tag.size(1);");
+    }
+
+    @Test
+    void movesAStaticNestedTypeAndWhatNamesItFollows() throws IOException {
+        var request = (Request.MoveStaticMember) project(MemberMoveScenarios.MOVE_A_STATIC_NESTED_TYPE);
+
+        staticMove().apply(request.file(), request.position(), request.type());
+
+        assertThat(text(SHOP)).doesNotContain("class Line");
+        assertThat(text(TAXES)).contains("    public static class Line {");
+        assertThat(text(TILL)).contains("import demo.money.Taxes;").contains("new Taxes.Line().total(1)");
+    }
+
+    @Test
     void writesNothingOnADryRunAndGivesTheSameReportAsTheRealRun() throws IOException {
         var request = (Request.MoveStaticMember) project(MemberMoveScenarios.MOVE_A_STATIC_METHOD);
         Map<Path, String> before = snapshot();

@@ -107,6 +107,25 @@ class ChangeSignatureTest {
     }
 
     @Test
+    void changesTheSignatureOfAConstructorAndTheCallsAndMarksTheNewParameterInTheJavadoc() throws IOException {
+        apply(project(SignatureScenarios.ADD_A_PARAMETER_TO_A_CONSTRUCTOR));
+
+        assertThat(text("src/main/java/demo/Money.java"))
+                .contains("     * @param cents how much\n     * @param currency TODO\n     */\n")
+                .contains("public Money(int cents, String currency) {")
+                .contains("return new Money(0, \"EUR\");");
+    }
+
+    @Test
+    void doesNotBlameThePositionWhenTheServerFoundTheMethodAndChangesNothing() throws IOException {
+        assertRefused(
+                SignatureScenarios.CHANGE_SIGNATURE_IN_A_FILE_WITH_NO_TYPE_OF_ITS_NAME,
+                LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE,
+                "The signature of the method at 3:8 in {root}/src/main/java/demo/Odd.java cannot be changed: the"
+                        + " language server found the method, but gives no change for it and no reason");
+    }
+
+    @Test
     void asksTheServerOnceForTheFileThePositionAndTheListAsGiven() throws IOException {
         var request = project(SignatureScenarios.ADD_A_PARAMETER);
 

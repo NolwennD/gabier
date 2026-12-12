@@ -407,14 +407,20 @@ public final class Operations {
             jdtls writes the change even when the result does not compile, and says nothing of it: a removed parameter
             that the body still uses, a list that another method of the class has, a type that is not imported, a method
             reference (Math::max) that no longer fits. Run diagnostics on every file of the project afterwards.
-            An existing Javadoc of the method gets an @param line, to complete, for an added parameter.\
+            jdtls takes an annotation in the type of an added parameter after the element type of an array
+            (String @Size(max=3) [] names=new String[0]). It refuses one before the type (@Size(max=3) String), and
+            fails on one in a type argument (language-server-request-failed).
+            An existing Javadoc of the method gets the line "@param <name> TODO" for an added parameter: replace TODO
+            with what the parameter is.
+            jdtls changes no signature in a file that has no type of its name (a class that is not public, in a file of
+            another name), and gives no reason.\
             """,
             List.of(
                     """
                     language-server-signature-not-changeable: no signature is changed there (the position is not in the \
                     declaration of a method, or jdtls declines: a method that implements or overrides another, a list \
-                    that changes nothing, a name given twice, a name or a value that Java does not take); the parameter \
-                    reason holds what jdtls said, when it says something\
+                    that changes nothing, a name given twice, a name, a type or a value that it does not take, a file \
+                    with no type of its name); the parameter reason holds what jdtls said, when it says something\
                     """,
                     "language-server-no-such-parameter: a name of the list is no parameter of the method; the refusal"
                             + " names those it has",
@@ -496,7 +502,10 @@ public final class Operations {
             A member that is used across the move and was private is no longer private.
             The layout of the member in its new type is not the formatter's: run the formatter of the project.
             jdtls writes the move even when the result does not compile, and says nothing of it, as when the type has a
-            member of the same signature: run diagnostics afterwards.\
+            member of the same signature: run diagnostics afterwards.
+            jdtls names such a problem only to a client that declares moveRefactoringConfirmationSupport, and then in
+            place of the change, for every kind of move. gabier does not declare it, as it has no step to confirm a move
+            that has a problem: that move could not be made.\
             """,
             List.of(
                     """
@@ -528,8 +537,11 @@ public final class Operations {
             The calls go through that variable. The method gets a parameter for its old instance when it still uses it,
             and what it uses of its old class is no longer private.
             A method that overrides another stays, and calls the moved one.
-            jdtls writes the move even when the result does not compile, and says nothing of it: run diagnostics
-            afterwards.\
+            jdtls writes the move even when the result does not compile, and says nothing of it, as when the type has a
+            method of the same signature: run diagnostics afterwards.
+            jdtls names such a problem only to a client that declares moveRefactoringConfirmationSupport, and then in
+            place of the change, for every kind of move. gabier does not declare it, as it has no step to confirm a move
+            that has a problem: that move could not be made.\
             """,
             List.of(
                     """

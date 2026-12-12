@@ -300,6 +300,17 @@ class JdtlsSignatureTest {
     }
 
     @Test
+    void doesNotBlameThePositionWhenJdtlsFoundTheMethodAndGivesNeitherAnEditNorAReason() throws Exception {
+        fake.signatureInfoAnswers(signature()).refactorEditAnswers(nothing());
+
+        try (var server = started()) {
+            assertThatThrownBy(() -> server.changeSignature(pricing, NAME, REORDERED))
+                    .hasMessage(LanguageServerException.signatureLeftUnchanged(pricing, NAME)
+                            .getMessage());
+        }
+    }
+
+    @Test
     void refusesAFileOutsideTheProjectWithoutAskingJdtls() throws Exception {
         try (var server = started()) {
             assertThatThrownBy(() -> server.changeSignature(root.resolve("../Elsewhere.java"), NAME, REORDERED))

@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import org.eclipse.lsp4j.ExecuteCommandParams;
 import org.eclipse.lsp4j.MessageParams;
 import org.eclipse.lsp4j.MessageType;
@@ -165,14 +166,16 @@ class JdtlsClientTest {
 
     @Test
     void keepsTheLastErrorJdtlsShowsTheUserAndNotItsOtherMessages() {
-        client.showMessage(new MessageParams(MessageType.Error, "first"));
-        client.showMessage(new MessageParams(MessageType.Error, "Duplicate parameter name: 'a'."));
-        client.showMessage(new MessageParams(MessageType.Warning, "a warning"));
-        client.showMessage(new MessageParams(MessageType.Info, "an information"));
+        var answered = errors.during(() -> {
+            client.showMessage(new MessageParams(MessageType.Error, "first"));
+            client.showMessage(new MessageParams(MessageType.Error, "Duplicate parameter name: 'a'."));
+            client.showMessage(new MessageParams(MessageType.Warning, "a warning"));
+            client.showMessage(new MessageParams(MessageType.Info, "an information"));
 
-        assertThat(errors.last()).contains("Duplicate parameter name: 'a'.");
-        errors.clear();
-        assertThat(errors.last()).isEmpty();
+            return CompletableFuture.completedFuture("no edit");
+        });
+
+        assertThat(answered.join().error()).contains("Duplicate parameter name: 'a'.");
     }
 
     @Test

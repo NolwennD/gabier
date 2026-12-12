@@ -15,9 +15,9 @@ import java.util.Map;
 /**
  * The contract scenarios of the move of a member to another class ({@code gabier move-static-member} and {@code gabier
  * move-instance-method}), kept apart from {@link Scenarios} for their size: they are part of its catalogue ({@link
- * Scenarios#all()}) and are replayed like the others. The project is a {@code Shop} with a constant, a static method and
- * an instance method, a {@code Tag} that the instance method takes, an empty {@code Taxes} in another package, and a
- * {@code Till} that uses the three members.
+ * Scenarios#all()}) and are replayed like the others. The project is a {@code Shop} with a constant, a static method, an
+ * instance method that takes a {@code Tag}, a field {@code tag} of that type, a method that uses the field and a static
+ * nested type, a {@code Tag}, an empty {@code Taxes} in another package, and a {@code Till} that uses them.
  *
  * <ul>
  *   <li>jdtls has a move for each kind, with no setting and no client capability: {@code java/move} with {@code
@@ -51,6 +51,18 @@ public final class MemberMoveScenarios {
             public int label(Tag tag, int count) {
                 return tag.width() + count;
             }
+
+            public final Tag tag = new Tag();
+
+            public int size(int count) {
+                return tag.width() * count;
+            }
+
+            public static class Line {
+                public int total(int net) {
+                    return net * 2;
+                }
+            }
         }
         """, TAG, """
         package demo;
@@ -76,6 +88,14 @@ public final class MemberMoveScenarios {
         public class Till {
             public int pay(Shop shop) {
                 return gross(10) + Shop.RATE + shop.label(new Tag(), 2);
+            }
+
+            public int pack(Shop shop) {
+                return shop.size(1);
+            }
+
+            public int line() {
+                return new Shop.Line().total(1);
             }
         }
         """);
@@ -144,6 +164,51 @@ public final class MemberMoveScenarios {
                                             + "    }\n")),
                     edits(TILL, replace(9, 39, 9, 63, "new Tag().label(2)"))))));
 
+    /** A method moved to the type of a field: the call goes through the field. */
+    public static final Scenario MOVE_AN_INSTANCE_METHOD_TO_A_FIELD = new Scenario(
+            "move-an-instance-method-to-the-type-of-a-field",
+            PROJECT,
+            new Request.MoveInstanceMethod(SHOP, new Position(15, 15), "tag"),
+            new Answer.MemberMoved(new ChangeSet(List.of(
+                    edits(SHOP, replace(15, 0, 19, 0, "")),
+                    edits(
+                            TAG,
+                            replace(
+                                    6,
+                                    0,
+                                    6,
+                                    0,
+                                    "\n"
+                                            + "    public int size(int count) {\n"
+                                            + "        return width() * count;\n"
+                                            + "    }\n")),
+                    edits(TILL, replace(13, 20, 13, 20, "tag."))))));
+
+    /** A static nested type moves as a static member does, and what names it follows. */
+    public static final Scenario MOVE_A_STATIC_NESTED_TYPE = new Scenario(
+            "move-a-static-nested-type-to-another-class",
+            PROJECT,
+            new Request.MoveStaticMember(SHOP, new Position(19, 24), "demo.money.Taxes"),
+            new Answer.MemberMoved(new ChangeSet(List.of(
+                    edits(SHOP, replace(18, 0, 24, 0, "")),
+                    edits(
+                            TAXES,
+                            replace(
+                                    3,
+                                    0,
+                                    3,
+                                    0,
+                                    "\n"
+                                            + "    public static class Line {\n"
+                                            + "        public int total(int net) {\n"
+                                            + "            return net * 2;\n"
+                                            + "        }\n"
+                                            + "    }\n")),
+                    edits(
+                            TILL,
+                            replace(6, 0, 6, 0, "import demo.money.Taxes;\n"),
+                            replace(17, 19, 17, 23, "Taxes"))))));
+
     /** The type that takes a member must exist: nothing is created. */
     public static final Scenario MOVE_TO_A_CLASS_THAT_DOES_NOT_EXIST = new Scenario(
             "move-a-static-method-to-a-class-that-does-not-exist",
@@ -165,7 +230,10 @@ public final class MemberMoveScenarios {
             new Request.MoveInstanceMethod(SHOP, new Position(5, 22), "net"),
             new Answer.Refused(LanguageServerErrorKey.MEMBER_NOT_MOVABLE, List.of("the method is static")));
 
-    /** A parameter of a type that is not of the project takes no method: the refusal names those that do. */
+    /**
+     * A parameter of a type that is not of the project takes no method: the refusal names those that do, and once the
+     * name that a parameter and a field share.
+     */
     public static final Scenario MOVE_TO_A_VARIABLE_THAT_CANNOT_TAKE_THE_METHOD = new Scenario(
             "move-an-instance-method-to-a-variable-that-cannot-take-it",
             PROJECT,
@@ -207,6 +275,8 @@ public final class MemberMoveScenarios {
                 MOVE_A_STATIC_METHOD,
                 MOVE_A_CONSTANT,
                 MOVE_AN_INSTANCE_METHOD_TO_A_PARAMETER,
+                MOVE_AN_INSTANCE_METHOD_TO_A_FIELD,
+                MOVE_A_STATIC_NESTED_TYPE,
                 MOVE_TO_A_CLASS_THAT_DOES_NOT_EXIST,
                 MOVE_AN_INSTANCE_METHOD_AS_A_STATIC_MEMBER,
                 MOVE_A_STATIC_METHOD_AS_AN_INSTANCE_METHOD,

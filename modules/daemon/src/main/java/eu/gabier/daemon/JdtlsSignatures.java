@@ -12,7 +12,6 @@ import java.util.Objects;
 import org.eclipse.lsp4j.CodeActionContext;
 import org.eclipse.lsp4j.CodeActionParams;
 import org.eclipse.lsp4j.TextDocumentIdentifier;
-import org.jspecify.annotations.Nullable;
 
 /** The change of signature of {@link JdtlsLanguageServer}. The facade holds the lock. */
 final class JdtlsSignatures {
@@ -33,7 +32,8 @@ final class JdtlsSignatures {
      * whether to keep the old method as a delegate (no), the name, the visibility, the return type, the whole new list
      * of parameters, the exceptions, and whether to preview (no)). Only the list changes; the rest is sent back as it
      * came. An edit jdtls declines comes with no message: it shows why ({@code window/showMessage}, {@link
-     * ShownErrors}).
+     * ShownErrors}), or shows nothing, as for a method in a file that has no type of its name (its {@code
+     * ChangeSignatureHandler} asks for the primary type of the file).
      *
      * @throws LanguageServerException if jdtls is not ready, the file is not in its project, the list keeps a parameter
      *     the method does not have or jdtls does not change the signature
@@ -68,19 +68,22 @@ final class JdtlsSignatures {
                     newList(path, position, Objects.requireNonNull(method.parameters()), parameters),
                     Objects.requireNonNull(method.exceptions()),
                     false);
-            session.shownErrors().clear();
-            var answer = watch.await(
+            var answered = watch.await(
                     change,
-                    () -> JdtlsRequests.unlessDeclined(session.server()
-                            .getRefactorEdit(
-                                    new JdtlsServer.RefactorEditParams("changeSignature", context, arguments))));
+                    () -> session.shownErrors()
+                            .during(() -> JdtlsRequests.unlessDeclined(session.server()
+                                    .getRefactorEdit(new JdtlsServer.RefactorEditParams(
+                                            "changeSignature", context, arguments)))));
+            var answer = answered.answer();
             var edit = answer.map(JdtlsServer.RefactorEdit::edit).orElse(null);
             List<FileChange> changes = edit == null ? List.of() : WorkspaceEdits.of(edit, JdtlsProject::textOnDisk);
             if (changes.isEmpty()) {
-                throw LanguageServerException.signatureNotChangeable(
-                        path,
-                        position,
-                        answer.map(JdtlsServer.RefactorEdit::errorMessage).orElseGet(() -> shown(session)));
+                String reason = answer.map(JdtlsServer.RefactorEdit::errorMessage)
+                        .orElseGet(() -> answered.error().orElse(null));
+                // jdtls found the method: with no reason, it is not the position that it declines.
+                throw reason == null
+                        ? LanguageServerException.signatureLeftUnchanged(path, position)
+                        : LanguageServerException.signatureNotChangeable(path, position, reason);
             }
 
             return new ChangeSet(changes);
@@ -88,10 +91,6 @@ final class JdtlsSignatures {
             Thread.currentThread().interrupt();
             throw new JdtlsException("Interrupted while waiting for " + change, interrupted);
         }
-    }
-
-    private static @Nullable String shown(JdtlsSession session) {
-        return session.shownErrors().last().orElse(null);
     }
 
     /** The new list as jdtls reads it: a kept parameter as jdtls described it, an added one with no place. */

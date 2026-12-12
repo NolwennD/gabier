@@ -119,17 +119,18 @@ public final class LanguageServerException extends GeneratorException {
     /**
      * The method at the position cannot move to the variable named: it is none of those whose type can take it.
      *
-     * @param targets the names of the variables that can take it
+     * @param targets the names of the variables that can take it; one that a parameter and a field share is listed once
      */
     public static LanguageServerException noSuchTarget(
             Path file, Position position, String name, List<String> targets) {
-        String has = targets.isEmpty() ? "there is none" : "it can move to " + String.join(", ", targets);
+        List<String> names = targets.stream().distinct().toList();
+        String has = names.isEmpty() ? "there is none" : "it can move to " + String.join(", ", names);
 
         return new LanguageServerException(positioned(LanguageServerErrorKey.NO_SUCH_TARGET, file, position)
                 .message("The method at " + format(position) + " in " + file + " cannot move to \"" + name + "\": "
                         + has)
                 .addParameter("name", name)
-                .addParameter("targets", String.join(", ", targets)));
+                .addParameter("targets", String.join(", ", names)));
     }
 
     /**
@@ -204,7 +205,8 @@ public final class LanguageServerException extends GeneratorException {
     /**
      * The server changes no signature at the position: it is not in the declaration of a method, or the server declines
      * (a method that implements or overrides another, a list that leaves the method as it is, a type, a name or a value
-     * that Java does not take).
+     * that Java does not take). A method it found and gives no change for, with no reason, is {@link
+     * #signatureLeftUnchanged}.
      *
      * @param reason what the server said, as it wrote it; null when it said nothing, which is what it does outside a
      *     declaration
@@ -221,6 +223,17 @@ public final class LanguageServerException extends GeneratorException {
 
         return new LanguageServerException(builder.message(
                 "The signature of the method at " + format(position) + " in " + file + " cannot be changed: " + why));
+    }
+
+    /**
+     * The server found the method declared at the position, gives no change for it and says nothing: the position is not
+     * what it declines.
+     */
+    public static LanguageServerException signatureLeftUnchanged(Path file, Position position) {
+        return new LanguageServerException(positioned(LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE, file, position)
+                .message("The signature of the method at " + format(position) + " in " + file
+                        + " cannot be changed: the language server found the method, but gives no change for it and no"
+                        + " reason"));
     }
 
     /**

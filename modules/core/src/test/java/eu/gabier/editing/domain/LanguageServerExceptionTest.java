@@ -201,6 +201,18 @@ class LanguageServerExceptionTest {
     }
 
     @Test
+    void doesNotBlameThePositionWhenTheServerFoundTheMethodAndGaveNoChange() {
+        LanguageServerException exception = LanguageServerException.signatureLeftUnchanged(FILE, new Position(4, 7));
+
+        assertThat(exception.key()).isEqualTo(LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE);
+        assertThat(exception.status()).isEqualTo(ErrorStatus.BAD_REQUEST);
+        assertThat(exception.parameters()).isEqualTo(Map.of("file", FILE.toString(), "line", "4", "column", "7"));
+        assertThat(exception)
+                .hasMessage("The signature of the method at 4:7 in " + FILE + " cannot be changed: the language server"
+                        + " found the method, but gives no change for it and no reason");
+    }
+
+    @Test
     void namesTheParametersAMethodHasWhenTheListKeepsOneItDoesNotHave() {
         LanguageServerException exception =
                 LanguageServerException.noSuchParameter(FILE, new Position(4, 7), "c", List.of("a", "b"));
@@ -246,6 +258,16 @@ class LanguageServerExceptionTest {
         assertThat(exception).hasMessage("The method at 4:7 in " + FILE + " cannot move to \"c\": it can move to a, b");
         assertThat(LanguageServerException.noSuchTarget(FILE, new Position(4, 7), "c", List.of()))
                 .hasMessage("The method at 4:7 in " + FILE + " cannot move to \"c\": there is none");
+    }
+
+    @Test
+    void namesOnceAVariableNameThatAParameterAndAFieldShare() {
+        LanguageServerException exception =
+                LanguageServerException.noSuchTarget(FILE, new Position(4, 7), "c", List.of("tag", "other", "tag"));
+
+        assertThat(exception.parameters()).containsEntry("targets", "tag, other");
+        assertThat(exception)
+                .hasMessage("The method at 4:7 in " + FILE + " cannot move to \"c\": it can move to tag, other");
     }
 
     @Test

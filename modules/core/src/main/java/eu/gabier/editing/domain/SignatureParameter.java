@@ -39,14 +39,15 @@ public sealed interface SignatureParameter {
 
     /**
      * The parameter a text spells: {@code name} for one that is kept, {@code <type> <name>=<value>} for one to add. The
-     * value starts after the first equal sign, and the name is the last word before it.
+     * value starts after the first equal sign that is not between the parentheses of an annotation, and the name is the
+     * last word before it.
      *
      * @throws EditingException if the text has neither form
      */
     static SignatureParameter of(String text) {
         Assert.notNull("text", text);
 
-        int equals = text.indexOf('=');
+        int equals = valueSign(text);
         String declaration = (equals < 0 ? text : text.substring(0, equals)).strip();
         int space = declaration.length() - 1;
         while (space >= 0 && !Character.isWhitespace(declaration.charAt(space))) {
@@ -65,5 +66,36 @@ public sealed interface SignatureParameter {
         }
 
         return new Added(declaration.substring(0, space).strip(), declaration.substring(space + 1), value);
+    }
+
+    /**
+     * The place of the equal sign that the value follows: the first one outside the parentheses of the annotations of the
+     * type, -1 if there is none. A string or a character between those parentheses is read as a whole.
+     */
+    private static int valueSign(String text) {
+        int depth = 0;
+        char quote = 0;
+        int at = 0;
+        while (at < text.length()) {
+            char read = text.charAt(at);
+            if (quote != 0) {
+                if (read == '\\') {
+                    at++;
+                } else if (read == quote) {
+                    quote = 0;
+                }
+            } else if (read == '=' && depth == 0) {
+                return at;
+            } else if (read == '(') {
+                depth++;
+            } else if (read == ')') {
+                depth--;
+            } else if (depth > 0 && (read == '"' || read == '\'')) {
+                quote = read;
+            }
+            at++;
+        }
+
+        return -1;
     }
 }

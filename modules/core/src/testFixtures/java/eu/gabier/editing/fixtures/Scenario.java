@@ -597,7 +597,7 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
 
             /**
              * The details of a refusal for {@code SIGNATURE_NOT_CHANGEABLE} are what the server said, if it said
-             * something; those of one for {@code NO_SUCH_PARAMETER} are the name, then the parameters of the method.
+             * something, or an empty text when it found the method, gave no change and said nothing; those of one for {@code NO_SUCH_PARAMETER} are the name, then the parameters of the method.
              */
             @Override
             public LanguageServerException refusal(LanguageServerErrorKey key, List<String> details) {
@@ -607,9 +607,7 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                     case FILE_OUTSIDE_PROJECT -> LanguageServerException.fileOutsideProject(file);
                     case FILE_MISSING -> LanguageServerException.fileMissing(file);
                     case NOT_A_FILE -> LanguageServerException.notAFile(file);
-                    case SIGNATURE_NOT_CHANGEABLE ->
-                        LanguageServerException.signatureNotChangeable(
-                                file, position, details.isEmpty() ? null : details.getFirst());
+                    case SIGNATURE_NOT_CHANGEABLE -> signatureRefusal(details);
                     case NO_SUCH_PARAMETER ->
                         LanguageServerException.noSuchParameter(
                                 file, position, details.getFirst(), details.subList(1, details.size()));
@@ -628,6 +626,16 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_CREATABLE ->
                         throw new IllegalArgumentException("A change of signature cannot get " + key);
                 };
+            }
+
+            private LanguageServerException signatureRefusal(List<String> details) {
+                if (details.isEmpty()) {
+                    return LanguageServerException.signatureNotChangeable(file, position, null);
+                }
+
+                return details.getFirst().isEmpty()
+                        ? LanguageServerException.signatureLeftUnchanged(file, position)
+                        : LanguageServerException.signatureNotChangeable(file, position, details.getFirst());
             }
         }
 
