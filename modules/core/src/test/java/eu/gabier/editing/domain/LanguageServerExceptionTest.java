@@ -22,8 +22,10 @@ class LanguageServerExceptionTest {
                         "language-server-file-missing",
                         "language-server-file-outside-project",
                         "language-server-invalid-name",
+                        "language-server-member-not-movable",
                         "language-server-no-such-parameter",
                         "language-server-no-such-symbol",
+                        "language-server-no-such-target",
                         "language-server-not-applicable",
                         "language-server-not-creatable",
                         "language-server-not-inlinable",
@@ -210,6 +212,40 @@ class LanguageServerExceptionTest {
         assertThat(exception).hasMessage("The method at 4:7 in " + FILE + " has no parameter named \"c\": it has a, b");
         assertThat(LanguageServerException.noSuchParameter(FILE, new Position(4, 7), "c", List.of()))
                 .hasMessage("The method at 4:7 in " + FILE + " has no parameter named \"c\": it has none");
+    }
+
+    @Test
+    void relaysWhatTheServerSaidOfAMemberItDoesNotMoveOrSaysItGaveNoReason() {
+        LanguageServerException said =
+                LanguageServerException.memberNotMovable(FILE, new Position(4, 7), "Destination type not found");
+
+        assertThat(said.key()).isEqualTo(LanguageServerErrorKey.MEMBER_NOT_MOVABLE);
+        assertThat(said.status()).isEqualTo(ErrorStatus.BAD_REQUEST);
+        assertThat(said.parameters())
+                .isEqualTo(Map.of(
+                        "file", FILE.toString(), "line", "4", "column", "7", "reason", "Destination type not found"));
+        assertThat(said)
+                .hasMessage("The member at 4:7 in " + FILE + " cannot be moved: the language server says: Destination"
+                        + " type not found");
+
+        LanguageServerException silent = LanguageServerException.memberNotMovable(FILE, new Position(4, 7), null);
+
+        assertThat(silent.parameters()).doesNotContainKey("reason");
+        assertThat(silent)
+                .hasMessage("The member at 4:7 in " + FILE + " cannot be moved: the language server gives no reason");
+    }
+
+    @Test
+    void namesTheVariablesAMethodCanMoveTo() {
+        LanguageServerException exception =
+                LanguageServerException.noSuchTarget(FILE, new Position(4, 7), "c", List.of("a", "b"));
+
+        assertThat(exception.key()).isEqualTo(LanguageServerErrorKey.NO_SUCH_TARGET);
+        assertThat(exception.parameters())
+                .isEqualTo(Map.of("file", FILE.toString(), "line", "4", "column", "7", "name", "c", "targets", "a, b"));
+        assertThat(exception).hasMessage("The method at 4:7 in " + FILE + " cannot move to \"c\": it can move to a, b");
+        assertThat(LanguageServerException.noSuchTarget(FILE, new Position(4, 7), "c", List.of()))
+                .hasMessage("The method at 4:7 in " + FILE + " cannot move to \"c\": there is none");
     }
 
     @Test

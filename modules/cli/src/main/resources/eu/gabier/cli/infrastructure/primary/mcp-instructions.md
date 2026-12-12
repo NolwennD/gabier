@@ -4,7 +4,8 @@ Gabier changes Java through the language server of the project. Use its tools in
   says that the language server does not offer it. The tools that change code: `rename`, `rename-token`, `move`,
   `inline`, `create`, `cleanup`, `organize-imports`, `extract-variable`, `extract-method`, `extract-constant`,
   `extract-field`, `move-type-to-file`,
-  `change-signature`, `apply-action`. A text edit is the last resort.
+  `change-signature`,
+  `move-static-member`, `move-instance-method`, `apply-action`. A text edit is the last resort.
 - A file is given by its absolute path (a relative path is refused: the server does not know the folder you work in), and
   the call acts on the project of that file, the worktree you entered included; the files of one call must be in one
   project. Every line and column is counted from 1, as an editor shows them.

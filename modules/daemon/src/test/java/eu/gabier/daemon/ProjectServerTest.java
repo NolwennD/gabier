@@ -237,6 +237,16 @@ class ProjectServerTest {
         }
 
         @Override
+        public ChangeSet moveStaticMember(Path file, Position position, String type) {
+            return RENAMED;
+        }
+
+        @Override
+        public ChangeSet moveInstanceMethod(Path file, Position position, String target) {
+            return RENAMED;
+        }
+
+        @Override
         public ChangeSet moveTypeToFile(Path file, Position position) {
             return RENAMED;
         }
@@ -495,6 +505,22 @@ class ProjectServerTest {
         }
 
         @Test
+        void aMoveOfAStaticMemberStartsItToo() {
+            assertThat(project.moveStaticMember(FILE, new Position(0, 0), "a.B"))
+                    .isEqualTo(ScriptedServer.RENAMED);
+
+            assertThat(starter.starts).hasValue(1);
+        }
+
+        @Test
+        void aMoveOfAnInstanceMethodStartsItToo() {
+            assertThat(project.moveInstanceMethod(FILE, new Position(0, 0), "b"))
+                    .isEqualTo(ScriptedServer.RENAMED);
+
+            assertThat(starter.starts).hasValue(1);
+        }
+
+        @Test
         void aMoveOfATypeStartsItToo() {
             assertThat(project.moveTypeToFile(FILE, new Position(0, 0))).isEqualTo(ScriptedServer.RENAMED);
 
@@ -572,6 +598,8 @@ class ProjectServerTest {
             project.extractMethod(FILE, new Range(new Position(0, 0), new Position(0, 1)), "x");
             project.moveTypeToFile(FILE, new Position(0, 0));
             project.changeSignature(FILE, new Position(0, 0), List.of());
+            project.moveStaticMember(FILE, new Position(0, 0), "a.B");
+            project.moveInstanceMethod(FILE, new Position(0, 0), "b");
             project.moveToPackage(List.of(FILE), PackageName.of("demo"));
             project.inline(FILE, new Position(0, 0));
             project.createType(FILE, TypeKind.RECORD);

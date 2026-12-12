@@ -30,8 +30,8 @@ import org.eclipse.lsp4j.FileEvent;
 import org.eclipse.lsp4j.TextDocumentIdentifier;
 
 /**
- * The moves of {@link JdtlsLanguageServer}: a nested type to a file of its own, and classes to a package. The facade
- * holds the lock.
+ * The moves of {@link JdtlsLanguageServer}: a nested type to a file of its own, a member to another type, and classes
+ * to a package. The facade holds the lock.
  */
 final class JdtlsMoves {
 
@@ -84,6 +84,109 @@ final class JdtlsMoves {
             throw new JdtlsException(
                     "Interrupted while waiting for the move of the type at " + position + " of " + path, interrupted);
         }
+    }
+
+    /**
+     * Moves the static member that encloses the position to the type named, with {@code java/move} and the move kind
+     * {@code moveStaticMember}: jdtls takes the innermost member there, and refuses with its message.
+     *
+     * @throws LanguageServerException if jdtls is not ready, the file is not in its project or jdtls does not move the
+     *     member
+     * @throws JdtlsException if jdtls dies, does not answer in time or answers what the adapter cannot apply
+     */
+    ChangeSet moveStaticMember(Path file, Position position, String type) {
+        JdtlsSession session = server.ready();
+        Path path = JdtlsProject.normalized(file);
+        JdtlsProject.textInProject(session, path);
+        var context = contextAt(path, position);
+        String move = "the move of the member at " + position + " of " + path;
+        JdtlsWatch watch = session.newWatch();
+        try {
+            server.prepare(session, watch);
+
+            return askToMoveMember(
+                    session, watch, JdtlsServer.MoveParams.staticMember(context, type), path, position, move);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new JdtlsException("Interrupted while waiting for " + move, interrupted);
+        }
+    }
+
+    /**
+     * Moves the instance method that encloses the position to the type of the variable named, with {@code java/move} and
+     * the move kind {@code moveInstanceMethod}. jdtls is asked first where the method can go ({@code
+     * java/getMoveDestinations}: its parameters, then the fields of its class), since the destination of the move is
+     * one of those, as it describes it. The first of the name is taken: a parameter hides a field.
+     *
+     * @throws LanguageServerException if jdtls is not ready, the file is not in its project, jdtls does not move the
+     *     method or the variable is none of its destinations
+     * @throws JdtlsException if jdtls dies, does not answer in time or answers what the adapter cannot apply
+     */
+    ChangeSet moveInstanceMethod(Path file, Position position, String target) {
+        JdtlsSession session = server.ready();
+        Path path = JdtlsProject.normalized(file);
+        JdtlsProject.textInProject(session, path);
+        var context = contextAt(path, position);
+        String move = "the move of the method at " + position + " of " + path;
+        JdtlsWatch watch = session.newWatch();
+        try {
+            server.prepare(session, watch);
+            var offered = watch.await(
+                            move,
+                            () -> JdtlsRequests.unlessDeclined(session.server()
+                                    .getMoveDestinations(JdtlsServer.MoveParams.destinationsOf(context))))
+                    .orElseThrow(() -> LanguageServerException.memberNotMovable(path, position, null));
+            if (offered.errorMessage() != null) {
+                throw LanguageServerException.memberNotMovable(path, position, offered.errorMessage());
+            }
+            var targets = Objects.requireNonNull(offered.destinations());
+            var chosen = targets.stream()
+                    .filter(candidate -> candidate.name().equals(target))
+                    .findFirst()
+                    .orElseThrow(() -> LanguageServerException.noSuchTarget(
+                            path,
+                            position,
+                            target,
+                            targets.stream().map(JdtlsServer.MoveTarget::name).toList()));
+
+            return askToMoveMember(
+                    session, watch, JdtlsServer.MoveParams.instanceMethod(context, chosen), path, position, move);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new JdtlsException("Interrupted while waiting for " + move, interrupted);
+        }
+    }
+
+    /** The edit of the move of a member; no edit is a refusal, with what jdtls says of it, if it says something. */
+    private static ChangeSet askToMoveMember(
+            JdtlsSession session,
+            JdtlsWatch watch,
+            JdtlsServer.MoveParams move,
+            Path path,
+            Position position,
+            String what)
+            throws InterruptedException {
+        var answer = watch.await(
+                what, () -> JdtlsRequests.unlessDeclined(session.server().move(move)));
+        var edit = answer.map(JdtlsServer.RefactorEdit::edit).orElse(null);
+        List<FileChange> changes = edit == null ? List.of() : WorkspaceEdits.of(edit, JdtlsProject::textOnDisk);
+        if (changes.isEmpty()) {
+            throw LanguageServerException.memberNotMovable(
+                    path,
+                    position,
+                    answer.map(JdtlsServer.RefactorEdit::errorMessage).orElse(null));
+        }
+
+        return new ChangeSet(changes);
+    }
+
+    private static CodeActionParams contextAt(Path path, Position position) {
+        var at = new org.eclipse.lsp4j.Position(position.line(), position.column());
+
+        return new CodeActionParams(
+                new TextDocumentIdentifier(path.toUri().toString()),
+                new org.eclipse.lsp4j.Range(at, at),
+                new CodeActionContext(List.of()));
     }
 
     /**

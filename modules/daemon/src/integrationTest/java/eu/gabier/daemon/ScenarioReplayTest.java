@@ -23,6 +23,7 @@ import eu.gabier.editing.fixtures.Scenarios;
 import eu.gabier.editing.fixtures.Sequel;
 import eu.gabier.editing.infrastructure.secondary.NioFileStore;
 import eu.gabier.protocol.Problem;
+import eu.gabier.shared.error.domain.ErrorKey;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -84,6 +85,10 @@ class ScenarioReplayTest {
             PackageRenameScenarios.ORGANIZE_IMPORTS_AFTER_RENAMING_A_PACKAGE_IN_BOTH_SOURCE_SETS.name(),
             Scenarios.ORGANIZE_IMPORTS_LEAVES_THE_DEFAULTS_OF_JDTLS_FOR_WHAT_A_FILE_DOES_NOT_SET.name());
 
+    /** The refusals whose reason is what jdtls says. */
+    private static final Set<ErrorKey> RELAYING_JDTLS =
+            Set.of(LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE, LanguageServerErrorKey.MEMBER_NOT_MOVABLE);
+
     private static final Pattern MODULE = Pattern.compile("\\bmodule\\s+([\\w.]+)");
 
     @Test
@@ -130,6 +135,8 @@ class ScenarioReplayTest {
                 || scenario.request() instanceof Request.ExtractField
                 || scenario.request() instanceof Request.MoveTypeToFile
                 || scenario.request() instanceof Request.ChangeSignature
+                || scenario.request() instanceof Request.MoveStaticMember
+                || scenario.request() instanceof Request.MoveInstanceMethod
                 || scenario.request() instanceof Request.MoveToPackage
                 || scenario.request() instanceof Request.Inline
                 || scenario.request() instanceof Request.CreateType
@@ -450,16 +457,16 @@ class ScenarioReplayTest {
     }
 
     /**
-     * The parameters and the message of a refusal. Where the refusal of a change of signature relays why jdtls declines,
-     * the words are jdtls's own: the scenario says that there is a reason, not what it says.
+     * The parameters and the message of a refusal. Where the refusal of a change of signature or of a move of a member
+     * relays why jdtls declines, the words are jdtls's own: the scenario says that there is a reason, not what it says.
      */
     private static void compareRefusal(
             Scenario scenario,
             LanguageServerException expected,
             LanguageServerException refusal,
             SoftAssertions differences) {
-        boolean worded = expected.key() == LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE
-                && expected.parameters().containsKey("reason");
+        boolean worded =
+                RELAYING_JDTLS.contains(expected.key()) && expected.parameters().containsKey("reason");
         var parameters = new HashMap<>(refusal.parameters());
         var wanted = new HashMap<>(expected.parameters());
         if (worded) {
@@ -577,6 +584,9 @@ class ScenarioReplayTest {
             case Request.ExtractField extract ->
                 server.extractField(extract.file(), extract.selection(), extract.name());
             case Request.MoveTypeToFile move -> server.moveTypeToFile(move.file(), move.position());
+            case Request.MoveStaticMember move -> server.moveStaticMember(move.file(), move.position(), move.type());
+            case Request.MoveInstanceMethod move ->
+                server.moveInstanceMethod(move.file(), move.position(), move.target());
             case Request.ChangeSignature change ->
                 server.changeSignature(change.file(), change.position(), change.parameters());
             case Request.MoveToPackage move -> server.moveToPackage(move.files(), move.target());

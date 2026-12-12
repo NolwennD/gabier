@@ -132,6 +132,20 @@ public final class FakeJavaLanguageServer implements JavaLanguageServer {
     }
 
     @Override
+    public ChangeSet moveStaticMember(Path file, Position position, String type) {
+        Request request = new Request.MoveStaticMember(file, position, type).resolvedIn(root);
+
+        return ((Answer.MemberMoved) answerTo(request)).changes();
+    }
+
+    @Override
+    public ChangeSet moveInstanceMethod(Path file, Position position, String target) {
+        Request request = new Request.MoveInstanceMethod(file, position, target).resolvedIn(root);
+
+        return ((Answer.MemberMoved) answerTo(request)).changes();
+    }
+
+    @Override
     public ChangeSet changeSignature(Path file, Position position, List<SignatureParameter> parameters) {
         Request request = new Request.ChangeSignature(file, position, parameters).resolvedIn(root);
 

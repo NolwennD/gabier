@@ -112,6 +112,32 @@ public interface JavaLanguageServer {
     ChangeSet moveTypeToFile(Path file, Position position);
 
     /**
+     * What moving the static member that encloses a position (a method, a field, a constant, a nested type) to another
+     * type changes: the member leaves its class for the type, and its uses and the imports of the project follow it. The
+     * type must exist. The server applies what Java allows it to write even when the result does not compile (a member of
+     * the same signature in the type), which {@link #diagnostics} shows afterwards.
+     *
+     * @param type the qualified name of the class, interface, enum or record that takes the member
+     * @return the change set to apply
+     * @throws LanguageServerException if the server is not ready, the file is not a file of its project (outside it,
+     *     missing or a folder) or the member cannot be moved
+     */
+    ChangeSet moveStaticMember(Path file, Position position, String type);
+
+    /**
+     * What moving the instance method that encloses a position to the type of one of its parameters, or of a field of
+     * its class, changes: the method leaves its class, takes what it still needs of it as a parameter, and its calls go
+     * through the variable.
+     *
+     * @param target the name of the parameter or of the field whose type takes the method; a parameter before a field of
+     *     the same name
+     * @return the change set to apply
+     * @throws LanguageServerException if the server is not ready, the file is not a file of its project (outside it,
+     *     missing or a folder), the method cannot be moved or the variable is none it can move to
+     */
+    ChangeSet moveInstanceMethod(Path file, Position position, String target);
+
+    /**
      * What giving the method declared at a position a new list of parameters changes: the declaration, the calls, and
      * the declarations and calls of the methods that implement or override it. The list is the whole new one, in its
      * order: a parameter of the method that it does not name is removed. The position is in the declaration of the

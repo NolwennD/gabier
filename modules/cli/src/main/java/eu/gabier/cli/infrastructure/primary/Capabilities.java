@@ -21,6 +21,8 @@ final class Capabilities {
             new MoveTypeToFile(),
             new ChangeSignature(),
             new Move(),
+            new MoveStaticMember(),
+            new MoveInstanceMethod(),
             new Inline(),
             new Create(),
             new References(),

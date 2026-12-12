@@ -42,6 +42,18 @@ class PointingToHelpTest extends CliTest {
                         "language-server-no-such-parameter",
                         "change-signature"),
                 Arguments.of(
+                        List.of("move-static-member", "/project/Shop.java", "6:23", "a.B"),
+                        "language-server-member-not-movable",
+                        "move-static-member"),
+                Arguments.of(
+                        List.of("move-instance-method", "/project/Shop.java", "10:16", "tag"),
+                        "language-server-member-not-movable",
+                        "move-instance-method"),
+                Arguments.of(
+                        List.of("move-instance-method", "/project/Shop.java", "10:16", "count"),
+                        "language-server-no-such-target",
+                        "move-instance-method"),
+                Arguments.of(
                         List.of("inline", "/project/Prices.java", "4:22"), "language-server-not-inlinable", "inline"),
                 Arguments.of(
                         List.of("create", "/project/Widget.java", "class"), "language-server-not-creatable", "create"),

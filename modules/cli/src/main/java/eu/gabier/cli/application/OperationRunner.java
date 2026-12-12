@@ -153,6 +153,8 @@ public final class OperationRunner {
                     "extract-field",
                     "move-type-to-file",
                     "change-signature",
+                    "move-static-member",
+                    "move-instance-method",
                     "move",
                     "inline",
                     "create",

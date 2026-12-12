@@ -15,6 +15,8 @@ import eu.gabier.editing.application.FindReferences;
 import eu.gabier.editing.application.FollowProblems;
 import eu.gabier.editing.application.Inline;
 import eu.gabier.editing.application.ListCodeActions;
+import eu.gabier.editing.application.MoveInstanceMethod;
+import eu.gabier.editing.application.MoveStaticMember;
 import eu.gabier.editing.application.MoveToPackage;
 import eu.gabier.editing.application.MoveTypeToFile;
 import eu.gabier.editing.application.OrganizeImports;
@@ -112,6 +114,8 @@ final class DaemonServer implements AutoCloseable {
                         new MoveTypeToFileMethod(new MoveTypeToFile(project, new NioFileStore())),
                         new MoveMethod(new MoveToPackage(project, new NioFileStore())),
                         new ChangeSignatureMethod(new ChangeSignature(project, new NioFileStore())),
+                        new MoveStaticMemberMethod(new MoveStaticMember(project, new NioFileStore())),
+                        new MoveInstanceMethodMethod(new MoveInstanceMethod(project, new NioFileStore())),
                         new InlineMethod(new Inline(project, new NioFileStore())),
                         new CreateTypeMethod(
                                 new CreateType(project, new NioFileStore()),

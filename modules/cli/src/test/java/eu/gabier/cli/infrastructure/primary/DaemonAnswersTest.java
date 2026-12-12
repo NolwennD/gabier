@@ -29,6 +29,8 @@ class DaemonAnswersTest extends CliTest {
                 List.of("extract-field", "/project/Totals.java", "6:28", "6:37", "label"),
                 List.of("move-type-to-file", "/project/Shapes.java", "6:25"),
                 List.of("change-signature", "/project/Pricing.java", "4:9", "unit"),
+                List.of("move-static-member", "/project/Shop.java", "6:23", "demo.money.Taxes"),
+                List.of("move-instance-method", "/project/Shop.java", "10:16", "tag"),
                 List.of("move", "/project/Invoice.java", "/project/Payment.java", "demo.billing"),
                 List.of("inline", "/project/Prices.java", "4:22"),
                 List.of("create", "/project/Widget.java", "class"),

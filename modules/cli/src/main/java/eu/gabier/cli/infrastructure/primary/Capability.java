@@ -17,6 +17,8 @@ sealed interface Capability
                 MoveTypeToFile,
                 ChangeSignature,
                 Move,
+                MoveStaticMember,
+                MoveInstanceMethod,
                 Inline,
                 Create,
                 References,

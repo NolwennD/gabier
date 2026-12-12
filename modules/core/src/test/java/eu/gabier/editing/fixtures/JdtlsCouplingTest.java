@@ -40,8 +40,11 @@ class JdtlsCouplingTest {
      */
     private static final int MOST_ACTION_TITLES = 11;
 
-    /** The edits that write a new line with an indentation: the text the server's formatter decided. */
-    private static final int MOST_INDENTED_EDITS = 26;
+    /**
+     * The edits that write a new line with an indentation: the text the server's formatter decided. Twenty-nine since the
+     * moves of a member to another class, whose effect cannot be said without writing the member in its new class.
+     */
+    private static final int MOST_INDENTED_EDITS = 29;
 
     private static final Pattern INDENTED_LINE = Pattern.compile("\n[ \t]");
 

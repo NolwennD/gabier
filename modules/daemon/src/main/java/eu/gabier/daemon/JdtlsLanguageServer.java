@@ -317,6 +317,16 @@ final class JdtlsLanguageServer implements StartedLanguageServer {
     }
 
     @Override
+    public synchronized ChangeSet moveStaticMember(Path file, Position position, String type) {
+        return moves.moveStaticMember(file, position, type);
+    }
+
+    @Override
+    public synchronized ChangeSet moveInstanceMethod(Path file, Position position, String target) {
+        return moves.moveInstanceMethod(file, position, target);
+    }
+
+    @Override
     public synchronized ChangeSet moveTypeToFile(Path file, Position position) {
         return moves.moveTypeToFile(file, position);
     }

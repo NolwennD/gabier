@@ -222,6 +222,16 @@ final class ProjectServer implements ServedProject {
     }
 
     @Override
+    public ChangeSet moveStaticMember(Path file, Position position, String type) {
+        return ready().moveStaticMember(file, position, type);
+    }
+
+    @Override
+    public ChangeSet moveInstanceMethod(Path file, Position position, String target) {
+        return ready().moveInstanceMethod(file, position, target);
+    }
+
+    @Override
     public ChangeSet moveTypeToFile(Path file, Position position) {
         return ready().moveTypeToFile(file, position);
     }

@@ -24,6 +24,8 @@ class UnknownUsageTest extends CliTest {
                         extractFieldWithoutAFileTwoPositionsAndAName(),
                         withoutAFileAndOnePosition("move-type-to-file"),
                         changeSignatureWithoutAFileAndAPosition(),
+                        moveOfAMemberWithoutAFileAPositionAndADestination("move-static-member"),
+                        moveOfAMemberWithoutAFileAPositionAndADestination("move-instance-method"),
                         moveWithoutAFileAndAPackage(),
                         withoutAFileAndOnePosition("inline"),
                         createWithoutAFileAndAKind(),
@@ -52,6 +54,11 @@ class UnknownUsageTest extends CliTest {
                 List.of("change-signature"),
                 List.of("change-signature", "A.java"),
                 List.of("change-signature", "--dry-run", "A.java"));
+    }
+
+    private static List<List<String>> moveOfAMemberWithoutAFileAPositionAndADestination(String command) {
+        return List.of(
+                List.of(command), List.of(command, "A.java", "3:5"), List.of(command, "A.java", "3:5", "b", "more"));
     }
 
     private static List<List<String>> diagnosticsWithoutAFile() {

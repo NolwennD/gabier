@@ -860,6 +860,8 @@ class ScenarioTest {
                 LanguageServerErrorKey.NOT_MOVABLE_TO_PACKAGE,
                 LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE,
                 LanguageServerErrorKey.NO_SUCH_PARAMETER,
+                LanguageServerErrorKey.MEMBER_NOT_MOVABLE,
+                LanguageServerErrorKey.NO_SUCH_TARGET,
                 LanguageServerErrorKey.AMBIGUOUS_IMPORTS,
                 LanguageServerErrorKey.UNRESOLVED_IMPORTS,
                 LanguageServerErrorKey.NOT_CREATABLE)) {
@@ -905,6 +907,42 @@ class ScenarioTest {
     }
 
     @Test
+    void refusesAMoveOfAMemberWithWhatTheServerSaidAndOfAMethodWithTheVariablesThatTakeIt() {
+        var member = new Request.MoveStaticMember(FILE, POSITION, "a.B");
+        var method = new Request.MoveInstanceMethod(FILE, POSITION, "b");
+
+        for (Request request : List.<Request>of(member, method)) {
+            assertThat(request.refusal(LanguageServerErrorKey.MEMBER_NOT_MOVABLE)
+                            .parameters())
+                    .doesNotContainKey("reason")
+                    .containsEntry("file", FILE.toString());
+            assertThat(request.refusal(LanguageServerErrorKey.MEMBER_NOT_MOVABLE, List.of("no"))
+                            .parameters())
+                    .containsEntry("reason", "no");
+            for (var key : List.of(
+                    LanguageServerErrorKey.NOT_READY,
+                    LanguageServerErrorKey.FILE_MISSING,
+                    LanguageServerErrorKey.NOT_A_FILE,
+                    LanguageServerErrorKey.FILE_OUTSIDE_PROJECT)) {
+                assertThat(request.refusal(key).key()).isEqualTo(key);
+            }
+            assertThat(request.refusal(LanguageServerErrorKey.REQUEST_FAILED, List.of("-32603", "boom"))
+                            .key())
+                    .isEqualTo(LanguageServerErrorKey.REQUEST_FAILED);
+            assertThatExceptionOfType(IllegalArgumentException.class)
+                    .isThrownBy(() -> request.refusal(LanguageServerErrorKey.NOT_MOVABLE));
+        }
+        assertThat(method.refusal(LanguageServerErrorKey.NO_SUCH_TARGET, List.of("z", "a", "b"))
+                        .parameters())
+                .containsEntry("name", "z")
+                .containsEntry("targets", "a, b");
+        assertThatExceptionOfType(IllegalArgumentException.class)
+                .isThrownBy(() -> member.refusal(LanguageServerErrorKey.NO_SUCH_TARGET));
+        assertThat(member.resolvedIn(Path.of("/root")).type()).isEqualTo("a.B");
+        assertThat(method.resolvedIn(Path.of("/root")).target()).isEqualTo("b");
+    }
+
+    @Test
     void refusesAnActionThatIsNotApplicableOnlyForTheEditOfACodeAction() {
         var requests = List.<Request>of(
                 new Request.Diagnostics(FILE),
@@ -917,6 +955,8 @@ class ScenarioTest {
                 new Request.ExtractField(FILE, SELECTION, "f"),
                 new Request.MoveTypeToFile(FILE, POSITION),
                 new Request.ChangeSignature(FILE, POSITION, List.of()),
+                new Request.MoveStaticMember(FILE, POSITION, "a.B"),
+                new Request.MoveInstanceMethod(FILE, POSITION, "b"),
                 new Request.MoveToPackage(List.of(FILE), PackageName.of("a.b")),
                 new Request.Inline(FILE, POSITION),
                 new Request.References(FILE, POSITION, false),

@@ -124,6 +124,7 @@ final class Session extends Support {
             extracts.extractFieldWithTheFakeServer();
             moves.moveTypeToFileWithTheFakeServer();
             rewrites.changeSignatureWithTheFakeServer();
+            moves.moveOfMembersWithTheFakeServer();
             moves.moveToAPackageWithTheFakeServer();
             moves.inlineWithTheFakeServer();
             moves.createWithTheFakeServer();

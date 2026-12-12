@@ -994,6 +994,36 @@ change is written even when the code no longer compiles (a removed parameter tha
 run `gabier diagnostics` on every file of the project afterwards. A parameter keeps its type and its name: `gabier
 rename` gives it another name. See `gabier help change-signature`.
 
+### A method or a static member that belongs in another class
+
+Words: move methods to a new class, move a method to another class, move a static method or a constant, split a class
+
+Ask: `gabier move-static-member --dry-run <file> <line>:<column> <type>` for a static method, field or constant, with
+the position on its name and the qualified name of the class that takes it (make it first with `gabier create` when it
+does not exist); `gabier move-instance-method --dry-run <file> <line>:<column> <target>` for an instance method, to the
+class of the parameter or field named; then without `--dry-run`, and `gabier diagnostics`.
+
+Before (`Till.java` calls `gross(10)` through a static import of `demo.Shop.gross`):
+
+```java
+public class Shop {
+    public static int gross(int net) {
+```
+
+After `gabier move-static-member src/main/java/demo/Shop.java 6:23 demo.money.Taxes`:
+
+```java
+public class Taxes {
+    public static int gross(int net) {
+```
+
+and the call in `Till.java` is now `Taxes.gross(10)`, the static import gone and `demo.money.Taxes` imported.
+
+Limits: one member for each call. An instance method moves to the class of one of its parameters or fields only: a move
+to any other class is by hand, as jdtls offers no other destination. No class is created by a move. The change is
+written even when the code no longer compiles, so run `gabier diagnostics` on every file of the project afterwards.
+See `gabier help move-static-member` and `gabier help move-instance-method`.
+
 ### A class in the wrong package
 
 Words: move a class to another package, put a class in a package, new package for a class, imports follow the move

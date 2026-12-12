@@ -2,7 +2,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** {@code move-type-to-file}, {@code move}, {@code inline} and {@code create} against the daemon served by the fake language server. */
+/**
+ * {@code move-type-to-file}, {@code move}, {@code move-static-member}, {@code move-instance-method}, {@code inline} and
+ * {@code create} against the daemon served by the fake language server.
+ */
 final class MoveChecks extends Checks {
 
     MoveChecks(Session session) {
@@ -61,6 +64,60 @@ final class MoveChecks extends Checks {
                 "gabier move-type-to-file writes the file of the type and takes the type out of its outer class");
         gabier("stop");
         expect(ends(process), "the daemon served by the fake stops after the move of a type");
+    }
+
+    /**
+     * {@code gabier move-static-member} and {@code gabier move-instance-method} against the daemon served by the fake
+     * language server: the dry run writes nothing, the member is moved with its calls, and a destination that cannot
+     * take it is refused as a problem object that writes nothing.
+     */
+    void moveOfMembersWithTheFakeServer() throws IOException, InterruptedException {
+        Path project = directory.resolve("move-member-project");
+        Process process = startDaemon(fakeDaemon, project.toString());
+        if (process == null) {
+            failed();
+            return;
+        }
+        Path shop = project.resolve("src/main/java/demo/Shop.java");
+        Path tag = project.resolve("src/main/java/demo/Tag.java");
+        Path till = project.resolve("src/main/java/demo/app/Till.java");
+        String file = "move-member-project/src/main/java/demo/Shop.java";
+        String original = Files.readString(shop);
+
+        Run dryRun = gabier("move-static-member", "--dry-run", file, "6:23", "demo.money.Taxes");
+        expect(
+                dryRun.exit() == 0
+                        && dryRun.err().isEmpty()
+                        && dryRun.out().lines().findFirst().orElse("").equals("dry run, nothing written")
+                        && dryRun.out().contains("+    public static int gross(int net) {")
+                        && Files.readString(shop).equals(original),
+                "gabier move-static-member --dry-run lists the files and the diff and writes nothing");
+
+        Run missing = gabier("move-static-member", file, "6:23", "demo.money.Prices");
+        expect(
+                missing.exit() == 2
+                        && missing.out().isEmpty()
+                        && missing.err().contains("(language-server-member-not-movable; ")
+                        && Files.readString(shop).equals(original),
+                "move-static-member to a class that does not exist is refused as a problem object, exit 2");
+
+        Run noTarget = gabier("move-instance-method", file, "10:16", "count");
+        expect(
+                noTarget.exit() == 2
+                        && noTarget.out().isEmpty()
+                        && noTarget.err().contains("(language-server-no-such-target; ")
+                        && Files.readString(shop).equals(original),
+                "move-instance-method to a variable that cannot take the method is refused, exit 2");
+
+        Run instance = gabier("move-instance-method", file, "10:16", "tag");
+        expect(
+                instance.exit() == 0
+                        && instance.out().contains("modified " + tag)
+                        && Files.readString(tag).contains("public int label(int count) {")
+                        && Files.readString(till).contains("new Tag().label(2)"),
+                "gabier move-instance-method moves the method and rewrites its call");
+        gabier("stop");
+        expect(ends(process), "the daemon served by the fake stops after the moves of members");
     }
 
     /**

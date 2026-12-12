@@ -240,6 +240,10 @@ positions counted from 1 and `dryRun` in place of `--dry-run`.
 - `gabier change-signature` (`gabier help change-signature`): add, remove or reorder the parameters of a method,
   and rewrite its calls.
 - `gabier move` (`gabier help move`): move Java classes to a package, creating the package when it does not exist.
+- `gabier move-static-member` (`gabier help move-static-member`): move a static method, field or constant to
+  another class, and rewrite its uses.
+- `gabier move-instance-method` (`gabier help move-instance-method`): move an instance method to the class of one of
+  its parameters or fields, and rewrite its calls.
 - `gabier inline`: replace a local variable, a method or a constant by its value (on the declaration of a method
   or constant: every use, and the declaration goes; on one use: that use only).
 - `gabier create`: create a file that holds an empty class, interface, record or enum, with the

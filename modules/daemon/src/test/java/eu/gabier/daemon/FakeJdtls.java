@@ -155,6 +155,8 @@ final class FakeJdtls implements JdtlsStarter, AutoCloseable {
     private final List<JdtlsServer.RefactorEditParams> refactorEditRequests = new CopyOnWriteArrayList<>();
     private CompletableFuture<JdtlsServer.SignatureInfo> signatureInfoAnswer = new CompletableFuture<>();
     private final List<CodeActionParams> signatureInfoRequests = new CopyOnWriteArrayList<>();
+    private CompletableFuture<JdtlsServer.MoveDestinations> destinationsAnswer = new CompletableFuture<>();
+    private final List<JdtlsServer.MoveParams> destinationsRequests = new CopyOnWriteArrayList<>();
     private final List<MessageParams> shownOnSignatureInfo = new CopyOnWriteArrayList<>();
     private final List<MessageParams> shownOnRefactorEdit = new CopyOnWriteArrayList<>();
     private CompletableFuture<WorkspaceEdit> cleanupAnswer = new CompletableFuture<>();
@@ -417,6 +419,20 @@ final class FakeJdtls implements JdtlsStarter, AutoCloseable {
     FakeJdtls moveAnswers(CompletableFuture<JdtlsServer.RefactorEdit> answer) {
         this.moveAnswer = scripted("move", answer);
         return this;
+    }
+
+    /**
+     * The answer to {@code java/getMoveDestinations}, whatever the request: the destinations, null or a failed future.
+     * Unscripted, the request never gets an answer.
+     */
+    FakeJdtls destinationsAnswers(CompletableFuture<JdtlsServer.MoveDestinations> answer) {
+        this.destinationsAnswer = scripted("getMoveDestinations", answer);
+        return this;
+    }
+
+    /** The {@code java/getMoveDestinations} requests received, in order. */
+    List<JdtlsServer.MoveParams> destinationsRequests() {
+        return destinationsRequests;
     }
 
     /**
@@ -945,6 +961,14 @@ final class FakeJdtls implements JdtlsStarter, AutoCloseable {
             moveRequests.add(params);
             onMove.accept(params);
             return moveAnswer;
+        }
+
+        @Override
+        public CompletableFuture<MoveDestinations> getMoveDestinations(MoveParams params) {
+            received.add("getMoveDestinations "
+                    + named(params.params().getTextDocument().getUri()));
+            destinationsRequests.add(params);
+            return destinationsAnswer;
         }
 
         @Override

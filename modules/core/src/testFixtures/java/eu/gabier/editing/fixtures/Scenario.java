@@ -90,6 +90,11 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                         "extracted",
                         request);
             case Answer.Moved _ -> require(request instanceof Request.MoveTypeToFile, "moved", request);
+            case Answer.MemberMoved _ ->
+                require(
+                        request instanceof Request.MoveStaticMember || request instanceof Request.MoveInstanceMethod,
+                        "member moved",
+                        request);
             case Answer.SignatureChanged _ ->
                 require(request instanceof Request.ChangeSignature, "signature changed", request);
             case Answer.MovedToPackage _ ->
@@ -183,6 +188,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -226,6 +233,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -267,6 +276,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             NOT_APPLICABLE,
                             NOT_CREATABLE ->
                         throw new IllegalArgumentException("A request to organize imports cannot get " + key);
@@ -309,6 +320,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -349,6 +362,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -388,6 +403,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -428,6 +445,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -468,6 +487,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -508,6 +529,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -547,6 +570,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -595,11 +620,103 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
                             NOT_CREATABLE ->
                         throw new IllegalArgumentException("A change of signature cannot get " + key);
+                };
+            }
+        }
+
+        /** The move of the static member that encloses a position. */
+        record MoveStaticMember(Path file, Position position, String type) implements Request {
+
+            public MoveStaticMember {
+                Assert.notNull("file", file);
+                Assert.notNull("position", position);
+                Assert.notBlank("type", type);
+            }
+
+            @Override
+            public MoveStaticMember resolvedIn(Path root) {
+                return new MoveStaticMember(resolve(root, file), position, type);
+            }
+
+            @Override
+            public LanguageServerException refusal(LanguageServerErrorKey key, List<String> details) {
+                return switch (key) {
+                    case NOT_READY -> LanguageServerException.notReady();
+                    case REQUEST_FAILED -> requestFailed(details);
+                    case FILE_OUTSIDE_PROJECT -> LanguageServerException.fileOutsideProject(file);
+                    case FILE_MISSING -> LanguageServerException.fileMissing(file);
+                    case NOT_A_FILE -> LanguageServerException.notAFile(file);
+                    case MEMBER_NOT_MOVABLE ->
+                        LanguageServerException.memberNotMovable(
+                                file, position, details.isEmpty() ? null : details.getFirst());
+                    case EMPTY_PACKAGE,
+                            NO_SUCH_SYMBOL,
+                            INVALID_NAME,
+                            NOT_EXTRACTABLE,
+                            NOT_INLINABLE,
+                            NOT_MOVABLE,
+                            NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
+                            NO_SUCH_TARGET,
+                            AMBIGUOUS_IMPORTS,
+                            UNRESOLVED_IMPORTS,
+                            NOT_APPLICABLE,
+                            NOT_CREATABLE ->
+                        throw new IllegalArgumentException("A move of a static member cannot get " + key);
+                };
+            }
+        }
+
+        /** The move of the instance method that encloses a position. */
+        record MoveInstanceMethod(Path file, Position position, String target) implements Request {
+
+            public MoveInstanceMethod {
+                Assert.notNull("file", file);
+                Assert.notNull("position", position);
+                Assert.notBlank("target", target);
+            }
+
+            @Override
+            public MoveInstanceMethod resolvedIn(Path root) {
+                return new MoveInstanceMethod(resolve(root, file), position, target);
+            }
+
+            @Override
+            public LanguageServerException refusal(LanguageServerErrorKey key, List<String> details) {
+                return switch (key) {
+                    case NOT_READY -> LanguageServerException.notReady();
+                    case REQUEST_FAILED -> requestFailed(details);
+                    case FILE_OUTSIDE_PROJECT -> LanguageServerException.fileOutsideProject(file);
+                    case FILE_MISSING -> LanguageServerException.fileMissing(file);
+                    case NOT_A_FILE -> LanguageServerException.notAFile(file);
+                    case MEMBER_NOT_MOVABLE ->
+                        LanguageServerException.memberNotMovable(
+                                file, position, details.isEmpty() ? null : details.getFirst());
+                    case NO_SUCH_TARGET ->
+                        LanguageServerException.noSuchTarget(
+                                file, position, details.getFirst(), details.subList(1, details.size()));
+                    case EMPTY_PACKAGE,
+                            NO_SUCH_SYMBOL,
+                            INVALID_NAME,
+                            NOT_EXTRACTABLE,
+                            NOT_INLINABLE,
+                            NOT_MOVABLE,
+                            NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
+                            AMBIGUOUS_IMPORTS,
+                            UNRESOLVED_IMPORTS,
+                            NOT_APPLICABLE,
+                            NOT_CREATABLE ->
+                        throw new IllegalArgumentException("A move of an instance method cannot get " + key);
                 };
             }
         }
@@ -650,6 +767,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -701,6 +820,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -741,6 +862,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NO_SUCH_PARAMETER,
                             NOT_APPLICABLE,
                             NOT_CREATABLE,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS ->
                         throw new IllegalArgumentException("A request for references cannot get " + key);
@@ -779,6 +902,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_CREATABLE ->
@@ -819,6 +944,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_CREATABLE ->
@@ -859,6 +986,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS ->
                         throw new IllegalArgumentException("A creation of a type cannot get " + key);
@@ -897,6 +1026,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_MOVABLE_TO_PACKAGE,
                             SIGNATURE_NOT_CHANGEABLE,
                             NO_SUCH_PARAMETER,
+                            MEMBER_NOT_MOVABLE,
+                            NO_SUCH_TARGET,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS ->
                         throw new IllegalArgumentException("A creation of a package-info cannot get " + key);
@@ -1056,6 +1187,22 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
             @Override
             public SignatureChanged resolvedIn(Path root) {
                 return new SignatureChanged(Renamed.resolvedIn(root, changes));
+            }
+        }
+
+        /**
+         * The change set that moves a member to another type: the edits of its class, of the type that takes it and of
+         * the files that use it.
+         */
+        record MemberMoved(ChangeSet changes) implements Changing {
+
+            public MemberMoved {
+                Assert.notNull("changes", changes);
+            }
+
+            @Override
+            public MemberMoved resolvedIn(Path root) {
+                return new MemberMoved(Renamed.resolvedIn(root, changes));
             }
         }
 

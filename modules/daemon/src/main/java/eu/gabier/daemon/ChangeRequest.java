@@ -10,6 +10,8 @@ import eu.gabier.editing.application.ExtractField;
 import eu.gabier.editing.application.ExtractMethod;
 import eu.gabier.editing.application.ExtractVariable;
 import eu.gabier.editing.application.Inline;
+import eu.gabier.editing.application.MoveInstanceMethod;
+import eu.gabier.editing.application.MoveStaticMember;
 import eu.gabier.editing.application.MoveToPackage;
 import eu.gabier.editing.application.MoveTypeToFile;
 import eu.gabier.editing.application.OrganizeImports;
@@ -206,6 +208,22 @@ final class ChangeRequest {
         List<SignatureParameter> list =
                 text(PARAMETERS).lines().map(SignatureParameter::of).toList();
         ChangeReport report = dryRun() ? change.dryRun(file, position, list) : change.apply(file, position, list);
+
+        return DaemonMethod.Outcome.of(changed(report).toJson());
+    }
+
+    /** What moving the static member at the position to the type does, written unless the request is a dry run. */
+    DaemonMethod.Outcome run(MoveStaticMember move, Position position, String type) {
+        Path file = file();
+        ChangeReport report = dryRun() ? move.dryRun(file, position, type) : move.apply(file, position, type);
+
+        return DaemonMethod.Outcome.of(changed(report).toJson());
+    }
+
+    /** What moving the instance method at the position to the type of the variable does, as above. */
+    DaemonMethod.Outcome run(MoveInstanceMethod move, Position position, String target) {
+        Path file = file();
+        ChangeReport report = dryRun() ? move.dryRun(file, position, target) : move.apply(file, position, target);
 
         return DaemonMethod.Outcome.of(changed(report).toJson());
     }

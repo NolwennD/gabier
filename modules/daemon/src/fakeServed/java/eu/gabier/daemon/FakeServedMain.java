@@ -15,6 +15,7 @@ import eu.gabier.editing.domain.TypeKind;
 import eu.gabier.editing.fixtures.CleanUpScenarios;
 import eu.gabier.editing.fixtures.CodeActionScenarios;
 import eu.gabier.editing.fixtures.FakeJavaLanguageServer;
+import eu.gabier.editing.fixtures.MemberMoveScenarios;
 import eu.gabier.editing.fixtures.PackageMoveScenarios;
 import eu.gabier.editing.fixtures.PackageRenameScenarios;
 import eu.gabier.editing.fixtures.ProjectDiagnosticsScenarios;
@@ -155,6 +156,10 @@ public final class FakeServedMain {
                 Scenarios.EXTRACT_FIELD_TO_AN_INVALID_NAME,
                 Scenarios.MOVE_A_STATIC_NESTED_TYPE,
                 Scenarios.MOVE_A_TOP_LEVEL_TYPE,
+                MemberMoveScenarios.MOVE_A_STATIC_METHOD,
+                MemberMoveScenarios.MOVE_TO_A_CLASS_THAT_DOES_NOT_EXIST,
+                MemberMoveScenarios.MOVE_AN_INSTANCE_METHOD_TO_A_PARAMETER,
+                MemberMoveScenarios.MOVE_TO_A_VARIABLE_THAT_CANNOT_TAKE_THE_METHOD,
                 SignatureScenarios.REORDER_PARAMETERS,
                 SignatureScenarios.KEEP_A_PARAMETER_THE_METHOD_DOES_NOT_HAVE,
                 PackageMoveScenarios.MOVE_A_CLASS_TO_A_NEW_PACKAGE,
@@ -354,6 +359,16 @@ public final class FakeServedMain {
         @Override
         public ChangeSet changeSignature(Path file, Position position, List<SignatureParameter> parameters) {
             return server.changeSignature(file, position, parameters);
+        }
+
+        @Override
+        public ChangeSet moveStaticMember(Path file, Position position, String type) {
+            return server.moveStaticMember(file, position, type);
+        }
+
+        @Override
+        public ChangeSet moveInstanceMethod(Path file, Position position, String target) {
+            return server.moveInstanceMethod(file, position, target);
         }
 
         @Override

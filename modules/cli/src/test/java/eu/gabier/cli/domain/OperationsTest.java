@@ -34,6 +34,8 @@ class OperationsTest {
                         "move-type-to-file",
                         "change-signature",
                         "move",
+                        "move-static-member",
+                        "move-instance-method",
                         "inline",
                         "create",
                         "references",

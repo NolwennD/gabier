@@ -78,6 +78,14 @@ class GuideQuestionsTest {
                 question("fix the imports", "Imports that are missing, unused or out of order"),
                 question("delete this unused import", "Imports that are missing, unused or out of order"),
                 question("move a class to another package", "A class in the wrong package"),
+                question("move methods to a new class", "A method or a static member that belongs in another class"),
+                question("move a method to another class", "A method or a static member that belongs in another class"),
+                question(
+                        "move a static method to another class",
+                        "A method or a static member that belongs in another class"),
+                question(
+                        "move a constant to another class",
+                        "A method or a static member that belongs in another class"),
                 question("add a parameter to a method", "Parameters to add, remove or reorder"),
                 question("change the signature of a method", "Parameters to add, remove or reorder"),
                 question("remove a parameter from a method", "Parameters to add, remove or reorder"),

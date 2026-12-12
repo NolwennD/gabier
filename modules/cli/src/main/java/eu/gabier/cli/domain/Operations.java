@@ -483,6 +483,75 @@ public final class Operations {
                     Parameter.string("package", "the package to move them to, in dotted form"),
                     DRY_RUN));
 
+    public static final Operation MOVE_STATIC_MEMBER = new Operation(
+            "move-static-member",
+            "move a static method, field or constant to another class, and rewrite its uses",
+            """
+            The position is inside the member to move, on its name or in its body: the innermost member that encloses
+            it moves, so put it on the declaration, not on a use.
+            A static method, field or constant moves, and a static nested type.
+            The type that takes it is a class, an interface, an enum or a record of the project, given by its qualified
+            name (demo.billing.Taxes). It must exist: create it first with create.
+            The uses and the imports of the project follow the member, the static imports included.
+            A member that is used across the move and was private is no longer private.
+            The layout of the member in its new type is not the formatter's: run the formatter of the project.
+            jdtls writes the move even when the result does not compile, and says nothing of it, as when the type has a
+            member of the same signature: run diagnostics afterwards.\
+            """,
+            List.of(
+                    """
+                    language-server-member-not-movable: the member is not moved (no static member at the position, a \
+                    type that does not exist, is that of the member or comes from a library, a field declared with \
+                    others in one statement); the parameter reason holds what jdtls said, when it says something\
+                    """,
+                    Refusals.FILE_OUTSIDE_PROJECT,
+                    Refusals.FILE_MISSING,
+                    Refusals.NOT_A_FILE,
+                    Refusals.STALE_EDIT_OF_FILES,
+                    Refusals.REQUEST_FAILED,
+                    Refusals.NOT_READY),
+            List.of(
+                    FILE,
+                    LINE,
+                    COLUMN,
+                    Parameter.string("type", "the qualified name of the type that takes the member"),
+                    DRY_RUN));
+
+    public static final Operation MOVE_INSTANCE_METHOD = new Operation(
+            "move-instance-method",
+            "move an instance method to the class of one of its parameters or fields, and rewrite its calls",
+            """
+            The position is inside the method to move, on its name or in its body: the method that encloses it moves.
+            The destination is the name of a parameter of the method, or of a field of its class, whose type is one the
+            project declares: the method moves to that type. A parameter comes before a field of the same name.
+            No other class is a destination, and none is created.
+            The calls go through that variable. The method gets a parameter for its old instance when it still uses it,
+            and what it uses of its old class is no longer private.
+            A method that overrides another stays, and calls the moved one.
+            jdtls writes the move even when the result does not compile, and says nothing of it: run diagnostics
+            afterwards.\
+            """,
+            List.of(
+                    """
+                    language-server-member-not-movable: the method is not moved (no instance method at the position, a \
+                    constructor, an abstract or recursive method, one that uses super, or none of its parameters and \
+                    fields can take it); the parameter reason holds what jdtls said, when it says something\
+                    """,
+                    "language-server-no-such-target: the destination is no parameter or field that can take the"
+                            + " method; the refusal names those that can",
+                    Refusals.FILE_OUTSIDE_PROJECT,
+                    Refusals.FILE_MISSING,
+                    Refusals.NOT_A_FILE,
+                    Refusals.STALE_EDIT_OF_FILES,
+                    Refusals.REQUEST_FAILED,
+                    Refusals.NOT_READY),
+            List.of(
+                    FILE,
+                    LINE,
+                    COLUMN,
+                    Parameter.string("target", "the parameter or the field whose type takes the method"),
+                    DRY_RUN));
+
     public static final Operation INLINE = new Operation(
             "inline",
             "replace a local variable, a method or a constant by its value",
@@ -781,6 +850,8 @@ public final class Operations {
                 MOVE_TYPE_TO_FILE,
                 CHANGE_SIGNATURE,
                 MOVE,
+                MOVE_STATIC_MEMBER,
+                MOVE_INSTANCE_METHOD,
                 INLINE,
                 CREATE,
                 REFERENCES,
