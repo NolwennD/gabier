@@ -94,8 +94,8 @@ class ServingMcpTest extends CliTest {
     @Test
     void tellsACallOfStatusWhenNoDaemonRunsAsAFailedCallAndStartsNone() {
         var status = """
-            {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"status","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
-            """;
+            {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"status","arguments":%s,"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+            """.formatted(inTheProjectOfTheLaunch());
 
         var exit = runWithInput(status, "mcp");
 

@@ -45,6 +45,55 @@ class SocketProjectsTest {
     }
 
     @Test
+    void theProjectHoldingAFolderIsTheNearestFolderAboveItWithAGitFolder() {
+        var projects = projectsLaunchedIn(elsewhere);
+
+        assertThat(projects.projectHolding(clone.resolve("src"))).contains(clone);
+        assertThat(projects.projectHolding(worktree)).contains(worktree);
+    }
+
+    @Test
+    void aFolderInTheLaunchedProjectThatHasNoGitIsHeldByIt() {
+        var projects = projectsLaunchedIn(elsewhere.getParent());
+
+        assertThat(projects.projectHolding(elsewhere)).contains(elsewhere.getParent());
+    }
+
+    @Test
+    void aFolderOfNoProjectIsNotTakenForTheLaunchedOne() {
+        var projects = projectsLaunchedIn(clone);
+
+        assertThat(projects.projectHolding(elsewhere)).isEmpty();
+    }
+
+    @Test
+    void aFolderThatDoesNotExistIsNotTakenForTheProjectAboveIt() {
+        var projects = projectsLaunchedIn(clone);
+
+        assertThat(projects.projectHolding(clone.resolve("trees/misspelt"))).isEmpty();
+        assertThat(projects.projectHolding(clone.resolve("src/A.java"))).isEmpty();
+    }
+
+    @Test
+    void aReplacedSocketReachesNoOtherProjectThanTheOneOfTheLaunch() {
+        var projects = projects(Map.of(
+                SocketLocation.PROJECT,
+                clone.toString(),
+                SocketLocation.OVERRIDE,
+                directory.resolve("s.sock").toString()));
+
+        assertThat(projects.projectHolding(worktree)).isEmpty();
+        assertThat(projects.projectHolding(clone.resolve("src"))).contains(clone);
+    }
+
+    @Test
+    void aBlankSocketReplacesNone() {
+        var projects = projects(Map.of(SocketLocation.PROJECT, clone.toString(), SocketLocation.OVERRIDE, " "));
+
+        assertThat(projects.projectHolding(worktree)).contains(worktree);
+    }
+
+    @Test
     void theProjectOfAFileIsTheNearestFolderAboveItWithAGitFolder() {
         var projects = projectsLaunchedIn(elsewhere);
 

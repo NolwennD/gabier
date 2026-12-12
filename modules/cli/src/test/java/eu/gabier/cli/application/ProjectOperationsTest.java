@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -137,11 +138,82 @@ class ProjectOperationsTest {
     }
 
     @Test
-    void runsAnOperationThatNamesNoFileInTheLaunchedProject() {
-        var prepared = operations.prepare(Operations.STATUS, Map.of());
+    void runsAnOperationThatNamesNoFileInTheProjectOfTheFolderItGives() {
+        var prepared = operations.prepare(Operations.STATUS, Map.of("project", TREE + "/src"));
 
-        assertThat(prepared.project()).isEqualTo(MAIN);
+        assertThat(prepared.project()).isEqualTo(TREE);
         assertThat(operations.launched()).isEqualTo(MAIN);
+    }
+
+    @Test
+    void refusesAnOperationThatNamesNoFileAndGivesNoProject() {
+        var refused = catchThrowable(() -> operations.prepare(Operations.DIAGNOSTICS_ALL, Map.of()));
+
+        assertThat(refused)
+                .isInstanceOf(GeneratorException.class)
+                .hasMessage("The value project of the operation diagnostics-all must be given: "
+                        + "the folder the call is made from is not known");
+    }
+
+    @Test
+    void refusesAProjectThatIsNoTextOrNoAbsolutePath() {
+        var number = catchThrowable(() -> operations.prepare(Operations.STATUS, Map.of("project", 1)));
+        var relative = catchThrowable(() -> operations.prepare(Operations.STATUS, Map.of("project", "tree")));
+        var empty = catchThrowable(() -> operations.prepare(Operations.STATUS, Map.of("project", "")));
+
+        assertThat(number).hasMessage("The value project of the operation status must be a text");
+        assertThat(relative).hasMessageStartingWith("The value project of the operation status must be an absolute");
+        assertThat(empty).hasMessageStartingWith("The value project of the operation status must be an absolute");
+    }
+
+    @Test
+    void refusesAFolderThatIsOfNoProjectRatherThanTakeItForTheLaunchedOne() {
+        var refused = catchThrowable(() -> operations.prepare(Operations.STATUS, Map.of("project", "/elsewhere")));
+
+        assertThat(refused)
+                .isInstanceOf(GeneratorException.class)
+                .hasMessage("The value project of the operation status must be an existing folder of a project this"
+                        + " server reaches: a git clone or worktree, or the project the server was started in (only"
+                        + " that one when GABIER_SOCKET is set)");
+        assertThat(main.statusAsked).isFalse();
+    }
+
+    @Test
+    void takesNoProjectForAnOperationThatNamesItsFiles() {
+        var refused = catchThrowable(() -> operations.prepare(
+                Operations.DIAGNOSTICS, Map.of("files", List.of(TREE + "/A.java"), "project", MAIN.toString())));
+
+        assertThat(refused).hasMessage("The operation diagnostics takes no value named project");
+    }
+
+    @Test
+    void refusesAnOperationOnFilesThatNamesNone() {
+        var refused = catchThrowable(() -> operations.prepare(Operations.DIAGNOSTICS, Map.of("files", List.of())));
+
+        assertThat(refused).hasMessage("The value files of the operation diagnostics must name at least one file");
+        assertThat(main.asked).isEmpty();
+    }
+
+    @Test
+    void refusesAnOperationWhoseOptionalFileIsNotGiven() {
+        var optional = new Operation(
+                "diagnostics",
+                "the problems of a file",
+                "",
+                List.of(),
+                List.of(new Parameter("file", Parameter.Type.PATH, false, "the file")));
+
+        var refused = catchThrowable(() -> operations.prepare(optional, Map.of()));
+
+        assertThat(refused).hasMessage("The value file of the operation diagnostics must name at least one file");
+    }
+
+    @Test
+    void addsTheProjectToTheValuesOfAnOperationThatHasNoFileAlone() {
+        assertThat(ProjectOperations.parametersOf(Operations.TEST))
+                .extracting(Parameter::name)
+                .containsExactly("classes", "timeout", "project");
+        assertThat(ProjectOperations.parametersOf(Operations.RENAME)).isEqualTo(Operations.RENAME.parameters());
     }
 
     @Test
@@ -164,6 +236,11 @@ class ProjectOperationsTest {
         @Override
         public Path projectOf(Path file) {
             return file.startsWith(TREE) ? TREE : MAIN;
+        }
+
+        @Override
+        public Optional<Path> projectHolding(Path folder) {
+            return folder.startsWith(MAIN) ? Optional.of(projectOf(folder)) : Optional.empty();
         }
 
         @Override

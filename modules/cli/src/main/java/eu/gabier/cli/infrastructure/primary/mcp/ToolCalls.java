@@ -29,7 +29,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The calls of the tools: the arguments of a call are the values of an operation, which the one entry point of the
- * application runs ({@link ProjectOperations}), in the project of the files it names, and the answer is the text that the command line prints for the same
+ * application runs ({@link ProjectOperations}), in the project of the files it names or of the folder it gives, and the
+ * answer is the text that the command line prints for the same
  * result and, beside it, the result as the daemon gave it. A call that does not work (a refusal of the daemon, a value
  * that does not fit the operation, a daemon that cannot be reached) is a result that says so ({@code isError}) and holds
  * the problem and the pointer to {@code gabier help} that the command line gives, so that the agent reads it and tries
@@ -151,7 +152,19 @@ final class ToolCalls {
      * that asks the daemon of another project meets no start of its own to wait for, and starts its daemon itself.
      */
     boolean awaitsTheWarmUp(Waiting waiting) {
-        return waiting.asksDaemon() && waiting.project().equals(operations.launched());
+        return waiting.asksDaemon() && isOfTheLaunch(waiting);
+    }
+
+    /**
+     * Whether the daemon that the call finds absent may be the one the warm-up is starting: a call that waits for no
+     * start, {@code status}, of the project the server was launched in.
+     */
+    boolean mayMeetTheWarmUp(Waiting waiting) {
+        return !waiting.asksDaemon() && isOfTheLaunch(waiting);
+    }
+
+    private boolean isOfTheLaunch(Waiting waiting) {
+        return waiting.project().equals(operations.launched());
     }
 
     /** The members of the result of a call that was given up after this long. */

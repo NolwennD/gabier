@@ -36,7 +36,8 @@ are numbers from 0, and a list, `files` or `cleanUps`, is its elements one to a 
 the values, such as the descriptor `Operations` and `OperationRunner` of the cli, writes each as its kind says
 (`Parameter.Type`) and counts a position from 1. The page of each command says what it does. `help` and `init-agent` have no row: they are answered by the cli alone and never reach the
 daemon (help, init-agent). The MCP server of the cli, `gabier mcp`
-([mcp](commands/mcp.md)), serves each method of the table as a tool of the same name, with the same parameters, except
+([mcp](commands/mcp.md)), serves each method of the table as a tool of the same name, with the same parameters (and, for
+a method with no file among them, `project`, a folder that says which daemon to ask and is not sent to it), except
 `start` and `stop`: they are not tools (the server starts the daemon itself when the host connects, and an agent that
 stopped it would lose the tools that need it), while `status` is one, and `watch`, `watch-all` and `watch-affected-tests`, which answer more than once
 (below): a tool answers once. The parameters are those of the table, with the positions from 1 and a list as an array, so a

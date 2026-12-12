@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The projects of the tests of the server, hand-written: each project is a folder with the daemon the test scripted for
@@ -49,10 +50,16 @@ final class FakeProjects implements Projects {
 
     @Override
     public Path projectOf(Path file) {
-        return daemons.keySet().stream()
-                .filter(file::startsWith)
-                .max(Comparator.comparingInt(Path::getNameCount))
-                .orElse(launched);
+        return holding(file).orElse(launched);
+    }
+
+    @Override
+    public Optional<Path> projectHolding(Path folder) {
+        return holding(folder);
+    }
+
+    private Optional<Path> holding(Path path) {
+        return daemons.keySet().stream().filter(path::startsWith).max(Comparator.comparingInt(Path::getNameCount));
     }
 
     @Override

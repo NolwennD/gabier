@@ -190,6 +190,23 @@ class GuideThroughMcpTest extends CliTest {
         assertThat(answers).anySatisfy(text -> assertThat(text).contains("then call it again without `dryRun`"));
     }
 
+    /** A call that names no file is not the tool of the same command: its form with files or classes named is. */
+    @Test
+    void namesTheToolToCallWhereTheCommandLineNamesNoFileNorClass() {
+        var answers = mcp(
+                guideCall(1, "which tests are affected, tests to rerun after a change"),
+                guideCall(2, "did the tests pass, run tests"),
+                guideCall(3, "follow the tests while I edit"));
+
+        assertThat(answers)
+                .extracting(GuideThroughMcpTest::text)
+                .anySatisfy(text -> assertThat(text)
+                        .contains("the MCP tool for it is `affected-tests-changed`, which takes project"))
+                .anySatisfy(
+                        text -> assertThat(text).contains("the MCP tool for it is `test-changed`, which takes project"))
+                .anySatisfy(text -> assertThat(text).contains("call `affected-tests-changed`"));
+    }
+
     @Test
     void writesTheRenameByTokenAsTheToolRenameToken() {
         var tools = listedTools();

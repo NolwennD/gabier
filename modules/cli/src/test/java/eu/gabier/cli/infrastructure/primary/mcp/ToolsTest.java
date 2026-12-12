@@ -7,6 +7,7 @@ import eu.gabier.cli.domain.Operations;
 import eu.gabier.cli.domain.Parameter;
 import eu.gabier.cli.domain.Parameter.Type;
 import eu.gabier.protocol.Json;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.MatchResult;
@@ -22,6 +23,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ToolsTest {
 
     /** The operations that are no tool: the ones the server runs itself, and the ones that answer more than once. */
+    private static final List<Operation> NAMING_NO_FILE = List.of(
+            Operations.STATUS,
+            Operations.DIAGNOSTICS_ALL,
+            Operations.AFFECTED_TESTS_CHANGED,
+            Operations.TEST,
+            Operations.TEST_CHANGED);
+
     private static final List<Operation> NOT_TOOLS = List.of(
             Operations.START, Operations.STOP, Operations.WATCH, Operations.WATCH_ALL, Operations.WATCH_AFFECTED_TESTS);
 
@@ -118,10 +126,12 @@ class ToolsTest {
                     continue;
                 }
                 var schema = schemaOf(tool(served, operation.method()));
-                Map<String, @Nullable Object> properties =
-                        operation.parameters().isEmpty() ? Map.of() : object(schema.get("properties"));
+                var names = new ArrayList<>(operation.parameterNames());
+                if (NAMING_NO_FILE.contains(operation)) {
+                    names.add("project");
+                }
 
-                assertThat(properties.keySet()).containsExactlyElementsOf(operation.parameterNames());
+                assertThat(object(schema.get("properties")).keySet()).containsExactlyElementsOf(names);
                 assertThat(schema).containsEntry("type", "object").containsEntry("additionalProperties", false);
             }
         }
@@ -185,10 +195,25 @@ class ToolsTest {
                     .isEqualTo(List.of("file", "line", "column", "newName", "dryRun"));
         }
 
+        @ParameterizedTest
+        @ValueSource(strings = {"status", "diagnostics-all", "affected-tests-changed", "test", "test-changed"})
+        void requiresTheProjectOfAToolWhoseCallNamesNoFile(String name) {
+            var schema = schemaOf(tool(served, name));
+
+            assertThat(object(schema.get("properties"))).containsKey("project");
+            assertThat(list(schema.get("required"))).contains("project");
+        }
+
         @Test
-        void givesAToolWithNoParameterTheSchemaOfAnEmptyObject() {
-            assertThat(schemaOf(tool(served, "status")))
-                    .isEqualTo(Map.of("type", "object", "additionalProperties", false));
+        void asksNoProjectOfTheToolsWhoseCallNamesItsFiles() {
+            var withProject = tools(served).stream()
+                    .filter(tool -> !tool.get("name").equals("guide"))
+                    .filter(tool -> object(schemaOf(tool).get("properties")).containsKey("project"))
+                    .map(tool -> tool.get("name"));
+
+            assertThat(withProject)
+                    .containsExactlyInAnyOrder(
+                            "status", "diagnostics-all", "affected-tests-changed", "test", "test-changed");
         }
 
         @ParameterizedTest
@@ -236,11 +261,11 @@ class ToolsTest {
 
         @Test
         void showsAParameterAddedToAnOperationInItsSchemaWithNoOtherFileEdited() {
-            var before = operation("diagnostics", "", Parameter.string("file", "the file"));
+            var before = operation("diagnostics", "", Parameter.path("file", "the file"));
             var after = operation(
                     "diagnostics",
                     "",
-                    Parameter.string("file", "the file"),
+                    Parameter.path("file", "the file"),
                     Parameter.integer("limit", "how many"),
                     Parameter.bool("strict", "whether"));
 
@@ -258,7 +283,7 @@ class ToolsTest {
             var tools = new Tools(List.of(operation(
                     "inline",
                     "",
-                    Parameter.string("file", "the file"),
+                    Parameter.path("file", "the file"),
                     new Parameter("hint", Type.STRING, false, "a hint"))));
 
             assertThat(schemaOf(tool(tools, "inline")).get("required")).isEqualTo(List.of("file"));
@@ -266,8 +291,7 @@ class ToolsTest {
 
         @Test
         void givesNoRequiredWhenNoParameterIsRequired() {
-            var tools =
-                    new Tools(List.of(operation("inline", "", new Parameter("hint", Type.STRING, false, "a hint"))));
+            var tools = new Tools(List.of(operation("inline", "", new Parameter("hint", Type.PATH, false, "a hint"))));
 
             assertThat(schemaOf(tool(tools, "inline")))
                     .doesNotContainKey("required")

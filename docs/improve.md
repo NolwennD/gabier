@@ -1135,8 +1135,9 @@ reads is not shown. The command ends when it is killed, and with a problem when 
 Words: affected tests, which tests are affected, tests to rerun, retest after a change, test selection
 
 Ask: `gabier affected-tests`, with no file, after the edits: the daemon lists the tests of the Java files that changed
-on disk since its last answer (it follows them itself, however they were edited). Or `gabier affected-tests <file>...`,
-with every Java file the change touched in one call.
+on disk since its last answer (it follows them itself, however they were edited); the MCP tool for it is
+`affected-tests-changed`, which takes project. Or `gabier affected-tests <file>...`, with every Java file the change
+touched in one call.
 
 Output, one test class per line, the binary name of the class, in the order of the names:
 
@@ -1171,7 +1172,8 @@ demo.LedgerTest
 demo.app.BankTest
 ```
 
-Limits: what it prints is used up, so a call of `gabier affected-tests` with no file answers nothing for those changes.
+Limits: what it prints is used up, so a call of `gabier affected-tests` with no file (the MCP tool
+`affected-tests-changed`) answers nothing for those changes.
 A change that does not compile is told on the standard error as the problem `testing-compilation-failed`, the command
 goes on, and the tests of that change are printed once the code compiles (`gabier diagnostics` says what is wrong). It
 takes no file and no `--dry-run`. Nothing is executed. It ends when it is killed, and with a problem when the daemon
@@ -1182,9 +1184,10 @@ ends it or goes away. See "The tests that a change affects" and `gabier help aff
 Words: run the tests, run tests, did the tests pass, test failures, failing test, retest after a change
 
 Ask: `gabier test <test-class>...` runs the classes named (the binary names `gabier affected-tests` prints); `gabier
-test` with no class runs the tests that what changed on disk affects. The time they may take in all has a default
-of 300 seconds, and an option to change it. The JVM of the tests starts faster from an AOT cache of the dependency jars
-when the daemon is started with `GABIER_TEST_AOT_CACHE=on` (see "A JVM that runs the tests starts slowly").
+test` with no class runs the tests that what changed on disk affects (the MCP tool for it is `test-changed`, which
+takes project). The time they may take in all has a default of 300 seconds, and an option to change it. The JVM of the
+tests starts faster from an AOT cache of the dependency jars when the daemon is started with
+`GABIER_TEST_AOT_CACHE=on` (see "A JVM that runs the tests starts slowly").
 
 Output, the counts, then each failed test with its class, method, what was thrown and the first frame in the project;
 the exit code is 3 when a test failed:

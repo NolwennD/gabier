@@ -52,6 +52,9 @@ class CallingToolsTest {
             "--- a/A.java\n+++ b/A.java\n@@ -1 +1 @@");
     private static final ChangedFiles NOTHING = new ChangedFiles(List.of(), List.of(), List.of(), List.of(), "");
 
+    /** The arguments of a call that names no file, for the project the server of the tests is launched in. */
+    private static final String IN_THE_PROJECT = "{\"project\":\"/work\"}";
+
     private static Object content(Object answer) {
         return at(answer, "result", "content", 0, "text");
     }
@@ -278,8 +281,8 @@ class CallingToolsTest {
             var selected = new SelectedTests(List.of("demo.LedgerTest"));
             var daemon = new StubDaemon().answering(selected.toJson());
 
-            var answer =
-                    exchange(daemon, modernCall("affected-tests-changed", "{}")).getFirst();
+            var answer = exchange(daemon, modernCall("affected-tests-changed", IN_THE_PROJECT))
+                    .getFirst();
 
             assertThat(content(answer)).isEqualTo("demo.LedgerTest");
             assertThat(at(answer, "result", "structuredContent")).isEqualTo(Json.parse(selected.toJson()));
@@ -299,7 +302,7 @@ class CallingToolsTest {
             var daemon = new StubDaemon().answering(ran.toJson());
 
             var answer = exchange(daemon, modernCall("test", """
-                {"classes":["demo.LedgerTest"],"timeout":60}\
+                {"classes":["demo.LedgerTest"],"timeout":60,"project":"/work"}\
                 """)).getFirst();
 
             assertThat(content(answer)).isEqualTo("""
@@ -329,7 +332,7 @@ class CallingToolsTest {
             var status = new DaemonStatus("0.1", 4242, Duration.ofSeconds(65), Path.of("/work/demo"), JdtlsState.READY);
             var daemon = new StubDaemon().answering(status.toJson());
 
-            var answer = exchange(daemon, modernCall("status", "{}")).getFirst();
+            var answer = exchange(daemon, modernCall("status", IN_THE_PROJECT)).getFirst();
 
             assertThat((String) content(answer))
                     .startsWith("gabier-daemon 0.1, pid 4242, up 65s, project /work/demo, jdtls ready\nimports:\n  ");
@@ -339,12 +342,11 @@ class CallingToolsTest {
 
         @Test
         void takesNoArgumentsAsAnEmptyObject() {
-            var status = new DaemonStatus("0.1", 4242, Duration.ofSeconds(65), Path.of("/work/demo"), JdtlsState.READY);
-            var daemon = new StubDaemon().answering(status.toJson());
+            var answer = exchange(new StubDaemon(), modernCall("\"name\":\"status\""))
+                    .getFirst();
 
-            var answer = exchange(daemon, modernCall("\"name\":\"status\"")).getFirst();
-
-            assertThat(at(answer, "result", "isError")).isEqualTo(false);
+            assertThat(at(answer, "result", "structuredContent", "parameters", "parameter"))
+                    .isEqualTo("project");
         }
     }
 

@@ -121,7 +121,8 @@ class CallingAToolTest extends CliTest {
             assertThat(runWithSocket("diagnostics", "--all")).isZero();
             var printed = printed(out());
 
-            var result = result(mcp(call("diagnostics-all", "{}")).getFirst());
+            var result = result(
+                    mcp(call("diagnostics-all", inTheProjectOfTheLaunch())).getFirst());
 
             assertThat(text(result)).isEqualTo(printed).isEqualTo("/project/Broken.java:5:16: error: Type mismatch");
             assertThat(result.get("structuredContent")).isEqualTo(Json.parse(diagnostics.toJson()));
@@ -134,7 +135,8 @@ class CallingAToolTest extends CliTest {
     @Test
     void diagnosticsAllSaysThereAreNoProblemsForAProjectThatHasNone() throws IOException {
         try (var daemon = daemonAnswering(new DiagnosedFiles(List.of()).toJson())) {
-            var result = result(mcp(call("diagnostics-all", "{}")).getFirst());
+            var result = result(
+                    mcp(call("diagnostics-all", inTheProjectOfTheLaunch())).getFirst());
 
             assertThat(text(result)).isEqualTo("no problems");
             assertThat(daemon.requests()).hasSize(1);

@@ -82,7 +82,10 @@ the server changes. `status` (answers with a result) and `stop` (answers, then a
      name it between backticks in `mcp-instructions.md` (a test checks that every tool named there is listed, and that
      every tool that changes code, one with no `readOnlyHint`, is named there: a new one fails it until the text says it);
      a parameter that holds a path is `Parameter.path` (or `paths`), so that the runner refuses it empty and the MCP server
-     (`ProjectOperations`) refuses it relative and sends the call to the daemon of the project of the file;
+     (`ProjectOperations`) refuses it relative and sends the call to the daemon of the project of the file. An operation
+     with no such parameter gets one more value over MCP, `project` (the folder the caller works in), added by
+     `ProjectOperations` itself: add the operation to the lists of the tools that take it in `mcp-instructions.md`,
+     `docs/commands/mcp.md`, the help of `mcp` (`Mcp.COMMAND`) and `ToolsTest.NAMING_NO_FILE`;
    - a final class implementing `Capability` (`command()`, `run(Invocation)`), named after the command (`Rename`,
      `OrganizeImports`; `Diagnostics`, `Status` are the models). It declares what is the command line's own, once, as
      the constant `static final Command COMMAND = Command.called("<name>")`, which a step builder fills one part after

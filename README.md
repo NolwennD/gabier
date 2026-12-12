@@ -219,7 +219,8 @@ For a coding agent, point its instructions to `gabier help` (the line to give it
 refusals of each one. `gabier help --for="<the task>"` tells which command does a task. An agent host that speaks MCP
 needs none of that: `gabier mcp` gives it the operations as tools, with the instructions and a `guide` tool that plays
 the part of `gabier help --for` (see [`mcp`](docs/commands/mcp.md)); the tools take the same values as the commands, the
-positions counted from 1 and `dryRun` in place of `--dry-run`.
+positions counted from 1, `dryRun` in place of `--dry-run`, and `project`, the folder the agent works in, for a tool whose
+call names no file.
 
 ## Capabilities
 

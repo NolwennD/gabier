@@ -48,6 +48,9 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 class McpServerTest {
 
+    /** The arguments of a call that names no file, for the project the server of the tests is launched in. */
+    private static final String IN_THE_PROJECT = "{\"project\":\"/work\"}";
+
     private static final String SERVER_INFO = "io.modelcontextprotocol/serverInfo";
 
     @Nested
@@ -205,7 +208,7 @@ class McpServerTest {
                 session.send(modern("1", "server/discover"));
                 session.send(modernCall("2", "guide", "{\"task\":\"rename a method\"}"));
                 session.send(modernCall("3", "diagnostics", "{}"));
-                session.send(modernCall("4", "status", "{}"));
+                session.send(modernCall("4", "status", IN_THE_PROJECT));
 
                 var answers = new ArrayList<@Nullable Object>();
                 for (var count = 0; count < 4; count++) {
@@ -228,7 +231,7 @@ class McpServerTest {
         private @Nullable Object statusAnswerWhile(WarmUp warmUp, StubDaemon daemon) throws Exception {
             try (var session = new McpSession(McpExchange.serverOf(daemon, warmUp))) {
                 session.send(modern("1", "server/discover"));
-                session.send(modernCall("2", "status", "{}"));
+                session.send(modernCall("2", "status", IN_THE_PROJECT));
                 var first = session.next();
 
                 return at(first, "id").equals(number(2)) ? first : session.next();

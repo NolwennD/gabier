@@ -1,7 +1,9 @@
 package eu.gabier.cli.infrastructure.primary;
 
 import eu.gabier.cli.Gabier;
+import eu.gabier.protocol.Json;
 import eu.gabier.protocol.JsonRpc;
+import eu.gabier.protocol.SocketLocation;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -54,6 +56,13 @@ abstract class CliTest {
 
     static PrintStream printStream(ByteArrayOutputStream stream) {
         return new PrintStream(stream, true, StandardCharsets.UTF_8);
+    }
+
+    /** The arguments of a call of {@code gabier mcp} that names no file, for the project the test runs the cli in. */
+    static String inTheProjectOfTheLaunch() {
+        var project = SocketLocation.projectRoot(Map.of(), Path.of("").toAbsolutePath());
+
+        return "{\"project\":" + Json.quote(project.toString()) + "}";
     }
 
     int run(String... args) {

@@ -218,7 +218,7 @@ public final class McpServer {
      * needs no daemon is decided here, on the thread that reads the client, and answered at once; what asks the daemon
      * runs in a thread of its own, after the warm-up that may be starting it when it is for the project the server was
      * launched in (a call that does not ask the daemon, {@code status}, or one for another project, does not wait for
-     * it).
+     * it). The warm-up says nothing of the daemon of another project.
      */
     private void call(Incoming.Request request, Output output, Calls running) {
         var params = request.params();
@@ -230,7 +230,7 @@ public final class McpServer {
             case ToolCalls.Waiting waiting -> {
                 Supplier<String> work = () -> {
                     // Looked at before the daemon is asked: a daemon that is not listening yet while its start runs.
-                    var daemonStarting = !waiting.asksDaemon() && warmUp.isRunning();
+                    var daemonStarting = calls.mayMeetTheWarmUp(waiting) && warmUp.isRunning();
                     if (calls.awaitsTheWarmUp(waiting)) {
                         warmUp.awaitEnd();
                     }

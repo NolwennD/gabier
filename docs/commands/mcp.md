@@ -33,7 +33,8 @@ same server in a `.mcp.json` at the root of the project (a server with no `type`
 ```
 
 The handshake starts the daemon of the project the host starts the server in (`GABIER_PROJECT` to point elsewhere, as for
-any command); a call acts on the project of its file ([The project of a call](#the-project-of-a-call)). `/mcp` in Claude Code shows the server, its tools and its instructions. (Syntax checked against the MCP page of the
+any command); a call acts on the project of the file it names, or of the folder it gives
+([The project of a call](#the-project-of-a-call)). `/mcp` in Claude Code shows the server, its tools and its instructions. (Syntax checked against the MCP page of the
 documentation of Claude Code, <https://code.claude.com/docs/en/mcp>.)
 
 ## Instructions and warm-up
@@ -57,7 +58,8 @@ The operations of gabier that work on the code or report on it are **tools**, na
 `start` and `stop` are operations of the daemon but not tools: the server starts the daemon itself when the host
 connects (below), and an agent that stopped it would lose the tools that need it. `watch`, `watch-all` and `watch-affected-tests` are not tools either: they answer more than once, and a tool answers once. An agent that works through MCP calls `affected-tests-changed` after each edit, in place of `gabier affected-tests --watch` (the same changes, answered once; the decision is the one made for the problems: `ToolsTest` and `OperationRunnerTest` keep `watch-affected-tests` off the list of tools). Each tool is generated from its descriptor in `eu.gabier.cli.domain.Operations`: its description is the summary and the
 notes of the operation, its input schema is its parameters (a text, a whole number, a position, `true` or `false`, a list of
-texts), all required. A **position is an integer counted from 1**, as on the command line; a list is a JSON array
+texts), all required. A tool whose call names no file has one property more, `project`, a text, required too
+([The project of a call](#the-project-of-a-call)). A **position is an integer counted from 1**, as on the command line; a list is a JSON array
 (`files` of `move`, `cleanUps` of `cleanup`). A parameter added to an operation shows in its tool with no other file
 edited. `diagnostics`, `diagnostics-all`, `references`, `actions`, `affected-tests` and `status` are annotated `readOnlyHint` (`affected-tests-changed` is not: it writes no file, but it uses up what the daemon remembers of the changes, so a host should not repeat it; `test` and `test-changed` are not either: they run the code of the project, and `test-changed` uses up the changes as well). The result of `test` and `test-changed` is the counts and the failed tests, with the object of `--json` beside it, and a test that fails is a normal result, never `isError`: a call is an error only when it is refused. Starting the server asks no
 daemon; its first handshake starts one (below).
@@ -75,12 +77,26 @@ A call goes to the **daemon of the project of its file**: the nearest folder abo
 in a clone, a file in a worktree, so a worktree inside a clone is its own project), else the project the server was
 started in (`GABIER_PROJECT`, else the nearest folder with a `.git` above its working directory). There is one daemon for
 each project, reached the first time a call needs it and kept; the daemon of the project of the launch is the one the
-handshake starts, and a call for another project starts its daemon itself, and waits for it as in [Calls that
-wait](#calls-that-wait), the notices of progress telling where the jdtls of that project is. The files of one call must
-be in one project: `move` with files of two projects is refused (`operation-invalid-values`, "must be in one project").
-A call that names no file (`status`) is for the project of the launch. When `GABIER_SOCKET` replaces the socket of the
-daemon, every project is that one socket, and a file outside the project of that daemon is refused by it
-(`language-server-file-outside-project`).
+handshake starts, and the first call that asks the daemon of another project starts it (`status` starts none), and waits
+for it as in [Calls that wait](#calls-that-wait), the notices of progress telling where the jdtls of that project is. The
+files of one call must be in one project: `move` with files of two projects is refused (`operation-invalid-values`, "must
+be in one project"), and so is a list of files that names none ("must name at least one file").
+
+The tools whose call names no file, `status`, `diagnostics-all`, `affected-tests-changed`, `test` and `test-changed`,
+take **`project`**: the absolute path of the folder the agent works in, the root of the worktree it entered if it entered
+one. The call goes to the daemon of the project that holds that folder: the nearest folder at or above it with a `.git`,
+else the project of the launch when the folder is in it. A call without `project` is refused (`operation-invalid-values`,
+"must be given"), and so is one with a relative path, or with a folder that does not exist or is in no such project
+("must be an existing folder of a project this server reaches"). The server reads nothing else to know where a caller
+works: not its own folder, which is the one the host started it in, and nothing the host says of its folders.
+
+A daemon sees only what changes after it started its language server, so an `affected-tests-changed` or a `test-changed`
+that starts the daemon of a project answers no test: in a worktree just entered, a `diagnostics-all` made before the edits
+starts that daemon.
+
+When `GABIER_SOCKET` replaces the socket of the daemon, every project is that one socket: a file outside the project of
+that daemon is refused by it (`language-server-file-outside-project`), and a `project` can only be of the project of the
+launch.
 
 ## Calls that wait
 
@@ -102,7 +118,8 @@ meanwhile**, so a host sees it answer:
   handshake started is not listening yet (the launch of the process, a few seconds), no daemon answers: the call then
   fails with the key `daemon-starting` ("the daemon is starting ... call status again in a moment") and not with
   `daemon-not-running`. The server decides that before it asks: the start of the handshake is still running. Once that
-  start has ended (the daemon listens, or could not be started) a `status` that finds no daemon says `daemon-not-running`.
+  start has ended (the daemon listens, or could not be started) a `status` that finds no daemon says `daemon-not-running`,
+  and so does, at any time, a `status` of another project than that of the launch.
 - **Progress.** A request that carries `_meta.progressToken` (a text or a whole number) is told how the call goes: every 5
   seconds, while the call waits, a `notifications/progress` with the token, a `progress` that grows by one at each notice
   and a `message` such as `jdtls is starting: importing the project for 15s: Build model (waiting 20s so far)` (or
@@ -202,13 +219,14 @@ A call that does not work is a result with `isError: true`, not an end of the se
 refusal of the operation that the call runs (the page of its command lists them, `gabier help <command>`) or one of these:
 
 - `operation-invalid-values`: a value is missing, is not a parameter of the operation, or is not of the kind of its
-  parameter (a position below 1, a path that is empty or not absolute, files that are not all in one project, a list with
-  an element that is empty or holds a line break...).
+  parameter (a position below 1, a path that is empty or not absolute, a list of files that names none or files of two
+  projects, a `project` that is missing or is no folder of a project the server reaches, a list with an element that is
+  empty or holds a line break...).
 - `daemon-start-failed`: no daemon answered and `gabier-daemon` could not be started.
 - `daemon-connection-failed`: the connection to the daemon was lost, or it hung up without answering.
 - `daemon-not-running`: a call of `status` when no daemon answers; `status` never starts one, every other tool does.
-- `daemon-starting`: a call of `status` when no daemon answers yet and the start that the handshake began is still
-  running: ask again in a moment.
+- `daemon-starting`: a call of `status` for the project of the launch when no daemon answers yet and the start that the
+  handshake began is still running: ask again in a moment.
 - `daemon-timeout`: the daemon had not answered 31 minutes after the call came; the call is given up and the daemon may
   still be working on it (`status` tells).
 - `internal-server-error`: a failure gabier does not know; the problem says nothing of it, and the server logs it on the

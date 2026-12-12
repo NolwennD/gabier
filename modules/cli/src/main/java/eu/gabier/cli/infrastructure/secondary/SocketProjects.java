@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -19,7 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * launched. A daemon is built the first time its project is asked for and kept; none is started before a request. The
  * project of the launch is {@link SocketLocation#projectRoot}: {@code GABIER_PROJECT}, else the nearest folder with a
  * {@code .git} above the working directory. When {@code GABIER_SOCKET} replaces the socket, every project is that one
- * socket.
+ * socket, so that the daemon of no other project than that of the launch can be told apart: a folder of another is in
+ * no project this server reaches.
  */
 public final class SocketProjects implements Projects {
 
@@ -50,18 +52,41 @@ public final class SocketProjects implements Projects {
 
     @Override
     public Path projectOf(Path file) {
-        for (var folder = realPathOf(file); folder != null; folder = folder.getParent()) {
-            if (Files.exists(folder.resolve(GIT))) {
-                return folder;
-            }
-        }
+        return gitFolderAbove(realPathOf(file)).orElseGet(this::launched);
+    }
 
-        return launched();
+    @Override
+    public Optional<Path> projectHolding(Path folder) {
+        var real = realPathOf(folder);
+        if (!Files.isDirectory(real)) {
+            return Optional.empty();
+        }
+        var launched = launched();
+        var project = gitFolderAbove(real).or(() -> Optional.of(launched).filter(real::startsWith));
+
+        return isSocketReplaced() ? project.filter(launched::equals) : project;
     }
 
     @Override
     public Daemon daemonOf(Path project) {
         return daemons.computeIfAbsent(project, this::reach);
+    }
+
+    private boolean isSocketReplaced() {
+        var socket = environment.get(SocketLocation.OVERRIDE);
+
+        return socket != null && !socket.isBlank();
+    }
+
+    /** The nearest folder, from this one up, that holds a {@code .git}. */
+    private static Optional<Path> gitFolderAbove(Path path) {
+        for (var folder = path; folder != null; folder = folder.getParent()) {
+            if (Files.exists(folder.resolve(GIT))) {
+                return Optional.of(folder);
+            }
+        }
+
+        return Optional.empty();
     }
 
     private Daemon reach(Path project) {

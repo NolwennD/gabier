@@ -169,7 +169,7 @@ final class McpChecks extends Support {
                             + "\"arguments\":{\"files\":[\"/work/A.java\"]}," + meta + "}}\n"
                             + "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}\n"
                             + "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"status\","
-                            + "\"arguments\":{}," + meta + "}}\n")
+                            + "\"arguments\":{\"project\":\"" + directory.toAbsolutePath() + "\"}," + meta + "}}\n")
                     .getBytes(StandardCharsets.UTF_8));
             stdin.flush();
             String first = lines.poll(20, TimeUnit.SECONDS);

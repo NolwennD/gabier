@@ -9,6 +9,9 @@ Gabier changes Java through the language server of the project. Use its tools in
 - A file is given by its absolute path (a relative path is refused: the server does not know the folder you work in), and
   the call acts on the project of that file, the worktree you entered included; the files of one call must be in one
   project. Every line and column is counted from 1, as an editor shows them.
+- `status`, `diagnostics-all`, `affected-tests-changed`, `test` and `test-changed` name no file: give each of them
+  project, the absolute path of the folder you work in (the root of the worktree you entered, if you entered one). The
+  call is answered for the project that holds that folder, and is refused without it.
 - Try a change that crosses files with dryRun set to true: it answers the change and writes nothing. Call it again with
   dryRun false to write.
 - After a change, call `diagnostics` once with all the files that changed, and `organize-imports` after adding or
@@ -24,9 +27,13 @@ Gabier changes Java through the language server of the project. Use its tools in
   of its own with no Maven or Gradle, within the seconds you give as timeout: the answer is how many tests ran,
   passed, failed and were skipped, and for each failed test its class, method, message and the place in the project.
   Failing tests are an answer, not an error; a project whose class path has no JUnit Platform launcher is refused.
-- The server starts the daemon when it connects, and jdtls imports the project meanwhile. The first call that asks the
-  daemon waits for the import, about a minute for a Gradle project; the server goes on answering meanwhile, and `status`
-  answers at once with where jdtls is and what it is importing. `status` starts no daemon: the connection has started
-  one already, and a `status` that comes while that daemon is not listening yet fails with the key daemon-starting (call
-  it again in a moment). A call that the daemon does not answer in 31 minutes ends as a failed call (the key daemon-timeout).
+- The server starts the daemon of the project it was started in when it connects, and jdtls imports that project
+  meanwhile. Another project, such as a worktree, gets its daemon from the first call that asks it. A call waits for the
+  import, about a minute for a Gradle project; the server goes on answering meanwhile, and `status` answers at once with
+  where jdtls is and what it is importing. `status` starts no daemon: for the project the server was started in,
+  the connection has started one already, and a `status` that comes while that daemon is not listening yet fails with the
+  key daemon-starting (call it again in a moment); for another project that no daemon serves it fails with the key
+  daemon-not-running. A call that the daemon does not answer in 31 minutes ends as a failed call (the key daemon-timeout).
+- `affected-tests-changed` and `test-changed` see only what changed since the daemon of the project started its language
+  server. In a worktree you just entered, call `diagnostics-all` before you edit: it starts that daemon.
 - A call that fails answers why (isError): read it before calling again.

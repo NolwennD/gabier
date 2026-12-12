@@ -1,5 +1,6 @@
 package eu.gabier.cli.infrastructure.primary.mcp;
 
+import eu.gabier.cli.application.ProjectOperations;
 import eu.gabier.cli.domain.Operation;
 import eu.gabier.cli.domain.Operations;
 import eu.gabier.cli.domain.Parameter;
@@ -13,8 +14,9 @@ import java.util.stream.Stream;
 /**
  * The tools of the server, one for each operation it is given, generated from its descriptor and from nothing else: a
  * parameter added to an operation shows in the schema of its tool with no other file edited. The tool is named as the
- * operation, described by its summary and its notes, and takes the parameters of the operation as the properties of an
- * object (JSON Schema 2020-12, no other property allowed); a position is an integer from 1. The served tools end with
+ * operation, described by its summary and its notes, and takes as the properties of an object (JSON Schema 2020-12, no
+ * other property allowed) the values that {@link ProjectOperations#parametersOf} gives: the parameters of the operation,
+ * and {@code project} when none of them is a file; a position is an integer from 1. The served tools end with
  * {@code guide}, which asks the guide of the cli and is no operation: it is the one tool declared here, by hand.
  */
 final class Tools {
@@ -40,7 +42,8 @@ final class Tools {
         entries of the guide that fit the task, each with its confidence and what to do, or says that nothing matches. \
         A move that the language server does not offer is answered as by hand, with the reason, so that you do not look \
         for it. The answers are written as command lines: a command is the tool of the same name, the words in angle \
-        brackets are its parameters, and a parameter written name=true is that boolean parameter set to true.\
+        brackets are its parameters, and a parameter written name=true is that boolean parameter set to true. A tool \
+        with no file to name also takes project, the folder you work in, which a command line does not write.\
         """;
 
     private static final String GUIDE_TASK =
@@ -116,12 +119,10 @@ final class Tools {
     }
 
     private static String schema(Operation operation) {
-        var parameters = operation.parameters();
-        var properties = parameters.isEmpty()
-                ? ""
-                : parameters.stream()
-                        .map(parameter -> Json.quote(parameter.name()) + ":" + property(parameter))
-                        .collect(Collectors.joining(",", ",\"properties\":{", "}"));
+        var parameters = ProjectOperations.parametersOf(operation);
+        var properties = parameters.stream()
+                .map(parameter -> Json.quote(parameter.name()) + ":" + property(parameter))
+                .collect(Collectors.joining(",", ",\"properties\":{", "}"));
         var required = parameters.stream()
                 .filter(Parameter::required)
                 .map(parameter -> Json.quote(parameter.name()))

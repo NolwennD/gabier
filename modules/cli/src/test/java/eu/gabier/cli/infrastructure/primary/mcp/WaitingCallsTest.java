@@ -35,6 +35,9 @@ import org.junit.jupiter.api.Test;
  */
 class WaitingCallsTest {
 
+    /** The arguments of a call that names no file, for the project the server of the tests is launched in. */
+    private static final String IN_THE_PROJECT = "{\"project\":\"/work\"}";
+
     private static final String CLEAN = new DiagnosedFiles(List.of()).toJson();
     private static final String DIAGNOSE = "{\"files\":[\"/work/A.java\"]}";
 
@@ -86,7 +89,7 @@ class WaitingCallsTest {
             try (var session = session()) {
                 session.send(modernCall("1", "diagnostics", DIAGNOSE));
                 daemon.awaitAsked();
-                session.send(modernCall("2", "status", "{}"));
+                session.send(modernCall("2", "status", IN_THE_PROJECT));
 
                 var status = session.next();
                 assertThat(idOf(status)).isEqualTo(number(2));
