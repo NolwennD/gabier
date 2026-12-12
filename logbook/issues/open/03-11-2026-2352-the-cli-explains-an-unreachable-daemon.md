@@ -18,4 +18,5 @@ Done when:
   killed: run the command again, `gabier status`);
 - the project and the socket in play are in the message (`GABIER_PROJECT`, `GABIER_SOCKET` when they decide it), so that
   a wrong folder is seen at once; a test per case, on the fake daemon of the cli tests;
+- over `gabier mcp` the action named is one an agent can take with its tools (met: `status` answers "start it with gabier-daemon");
 - `gabier help` and `docs/` list the causes and the actions; the keys and the exit code do not change; `bin/ci` passes.
