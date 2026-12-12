@@ -3,4 +3,4 @@
 # Its pin has a file of its own, so that a bump reaches no build and no workflow (the caches of the CI are warmed when
 # `mise.toml` changes): it goes to `main` directly, with no pull request and no check (`.claude/rules/workflow.md`).
 [tools."github:redhat-et/ripwire"]
-version = "0.7.0"
+version = "0.7.1"
