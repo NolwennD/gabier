@@ -240,7 +240,7 @@ public final class LanguageServerException extends GeneratorException {
     }
 
     /**
-     * /** The server does not accept the name for the symbol at the position. */
+     * The server does not accept the name for the symbol at the position. */
     public static LanguageServerException invalidName(Path file, Position position, String name) {
         return new LanguageServerException(positioned(LanguageServerErrorKey.INVALID_NAME, file, position)
                 .message("\"" + name + "\" is not a valid name for the symbol at " + format(position) + " in " + file)
