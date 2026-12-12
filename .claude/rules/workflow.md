@@ -124,7 +124,8 @@ let the admin role bypass them. A tag is pushed by the supervisor only, with the
 commands, see "Releasing" in `AGENTS.md`) is on `main`: the release workflow refuses a tag whose version has none. The very small
 technical tasks of the supervisor that touch code go through a pull request of their own too. The check of the pull
 requests is `bin-ci`, the full `bin/ci --all` on GitHub (`.github/workflows/ci.yml`), next to the subagent's `bin/ci`
-summary.
+summary. A request that changes only tools of the agent and documents that nothing builds (the list is in `ci.yml`)
+passes it without running `bin/ci` (decision of the user, 12-12-2026).
 
 ## Tickets
 

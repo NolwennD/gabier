@@ -1,5 +1,6 @@
 # The full bin/ci on every pull request: the same stages as on the machine of a developer (format, build, test, native,
-# jdtls), none skipped (`--all`). The required check of the protection of `main` is the job `bin-ci`.
+# jdtls), none skipped (`--all`). The required check of the protection of `main` is the job `bin-ci`. A request that
+# changes only tools of the agent and documents that nothing builds passes that check without running bin/ci.
 #
 # The release (release.yml) calls this workflow on the tagged commit, so a release is built only after the same check
 # passed. The environment of the build is the action `setup-build`, shared with the release.
@@ -27,11 +28,33 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The merge of the request and its parents: what the request changes is read from them.
+          fetch-depth: 2
+
+      # The list names what no stage of bin/ci reads; anything else runs it. `docs/` is not in it: the build puts some of
+      # its pages in the cli. A step, not a job or a `paths` filter, so that the required check is always reported. The
+      # tagged commit of a release is not a pull request, so it always runs.
+      - name: Find whether the request touches the product
+        id: changes
+        run: |
+          product=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # HEAD is the merge of the request into its base: the first parent is the base.
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            tools='^(\.claude/|logbook/|(AGENTS|CLAUDE|README)\.md$|\.config/mise/conf\.d/ripwire\.toml$|scripts/stop-stray-daemons\.sh$)'
+            if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qvE "$tools"; then
+              product=false
+              echo 'bin/ci is not run: the request changes only tools and documents that nothing builds.'
+            fi
+          fi
+          echo "product=$product" >> "$GITHUB_OUTPUT"
 
       - name: Set up the build
+        if: steps.changes.outputs.product == 'true'
         uses: ./.github/actions/setup-build
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Run bin/ci
+        if: steps.changes.outputs.product == 'true'
         run: mise exec -- bin/ci --all
