@@ -1967,13 +1967,14 @@ public final class Scenarios {
     private Scenarios() {}
 
     /**
-     * Every scenario of the catalogue, those of {@link PackageMoveScenarios}, {@link PackageRenameScenarios}, {@link
-     * CleanUpScenarios}, {@link CodeActionScenarios}, {@link RecordRenameScenarios} and {@link FailedRenameScenarios} included.
+     * Every scenario of the catalogue, those of {@link PackageMoveScenarios}, {@link SignatureScenarios}, {@link
+     * PackageRenameScenarios}, {@link CleanUpScenarios}, {@link CodeActionScenarios}, {@link RecordRenameScenarios} and {@link FailedRenameScenarios} included.
      */
     public static List<Scenario> all() {
         return Stream.of(
                         own(),
                         PackageMoveScenarios.all(),
+                        SignatureScenarios.all(),
                         PackageRenameScenarios.all(),
                         CleanUpScenarios.all(),
                         CodeActionScenarios.all(),

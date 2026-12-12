@@ -9,6 +9,7 @@ public enum LanguageServerErrorKey implements ErrorKey {
     FILE_MISSING("language-server-file-missing"),
     FILE_OUTSIDE_PROJECT("language-server-file-outside-project"),
     INVALID_NAME("language-server-invalid-name"),
+    NO_SUCH_PARAMETER("language-server-no-such-parameter"),
     NO_SUCH_SYMBOL("language-server-no-such-symbol"),
     NOT_APPLICABLE("language-server-not-applicable"),
     NOT_CREATABLE("language-server-not-creatable"),
@@ -19,6 +20,7 @@ public enum LanguageServerErrorKey implements ErrorKey {
     NOT_MOVABLE_TO_PACKAGE("language-server-not-movable-to-package"),
     NOT_READY("language-server-not-ready"),
     REQUEST_FAILED("language-server-request-failed"),
+    SIGNATURE_NOT_CHANGEABLE("language-server-signature-not-changeable"),
     UNRESOLVED_IMPORTS("language-server-unresolved-imports");
 
     private final String key;

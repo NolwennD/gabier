@@ -11,6 +11,7 @@ import eu.gabier.editing.domain.PackageName;
 import eu.gabier.editing.domain.Position;
 import eu.gabier.editing.domain.Range;
 import eu.gabier.editing.domain.ReferenceLocations;
+import eu.gabier.editing.domain.SignatureParameter;
 import eu.gabier.editing.domain.TypeKind;
 import eu.gabier.editing.fixtures.Scenario.Answer;
 import eu.gabier.editing.fixtures.Scenario.Request;
@@ -128,6 +129,13 @@ public final class FakeJavaLanguageServer implements JavaLanguageServer {
         Request request = new Request.MoveTypeToFile(file, position).resolvedIn(root);
 
         return ((Answer.Moved) answerTo(request)).changes();
+    }
+
+    @Override
+    public ChangeSet changeSignature(Path file, Position position, List<SignatureParameter> parameters) {
+        Request request = new Request.ChangeSignature(file, position, parameters).resolvedIn(root);
+
+        return ((Answer.SignatureChanged) answerTo(request)).changes();
     }
 
     @Override

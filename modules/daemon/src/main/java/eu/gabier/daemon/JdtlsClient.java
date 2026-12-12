@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 import org.eclipse.lsp4j.ExecuteCommandParams;
 import org.eclipse.lsp4j.MessageActionItem;
 import org.eclipse.lsp4j.MessageParams;
+import org.eclipse.lsp4j.MessageType;
 import org.eclipse.lsp4j.PublishDiagnosticsParams;
 import org.eclipse.lsp4j.Registration;
 import org.eclipse.lsp4j.RegistrationParams;
@@ -53,6 +54,7 @@ final class JdtlsClient implements LanguageClient {
     private final Consumer<Registration> registrations;
     private final Consumer<Unregistration> unregistrations;
     private final ImportChoices choices;
+    private final ShownErrors errors;
 
     /**
      * Listens to what jdtls tells the client.
@@ -63,6 +65,7 @@ final class JdtlsClient implements LanguageClient {
      * @param registrations receives each capability jdtls registers
      * @param unregistrations receives each capability jdtls unregisters
      * @param choices receives the types jdtls cannot choose an import for
+     * @param errors receives the errors jdtls shows the user
      */
     JdtlsClient(
             Consumer<String> log,
@@ -70,13 +73,15 @@ final class JdtlsClient implements LanguageClient {
             Consumer<PublishDiagnosticsParams> diagnostics,
             Consumer<Registration> registrations,
             Consumer<Unregistration> unregistrations,
-            ImportChoices choices) {
+            ImportChoices choices,
+            ShownErrors errors) {
         this.log = log;
         this.statuses = statuses;
         this.diagnostics = diagnostics;
         this.registrations = registrations;
         this.unregistrations = unregistrations;
         this.choices = choices;
+        this.errors = errors;
     }
 
     /** A client that does not follow the progress of the start. */
@@ -85,8 +90,9 @@ final class JdtlsClient implements LanguageClient {
             Consumer<PublishDiagnosticsParams> diagnostics,
             Consumer<Registration> registrations,
             Consumer<Unregistration> unregistrations,
-            ImportChoices choices) {
-        this(log, (type, message) -> {}, diagnostics, registrations, unregistrations, choices);
+            ImportChoices choices,
+            ShownErrors errors) {
+        this(log, (type, message) -> {}, diagnostics, registrations, unregistrations, choices, errors);
     }
 
     CompletableFuture<Void> serviceReady() {
@@ -166,7 +172,11 @@ final class JdtlsClient implements LanguageClient {
     public void telemetryEvent(Object object) {}
 
     @Override
-    public void showMessage(MessageParams messageParams) {}
+    public void showMessage(MessageParams messageParams) {
+        if (messageParams.getType() == MessageType.Error) {
+            errors.show(messageParams.getMessage());
+        }
+    }
 
     @Override
     public CompletableFuture<MessageActionItem> showMessageRequest(ShowMessageRequestParams requestParams) {

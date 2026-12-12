@@ -23,6 +23,13 @@ public final class EditingException extends GeneratorException {
                 .addParameter("end", format(end)));
     }
 
+    static EditingException notAParameter(String text) {
+        return new EditingException(GeneratorException.badRequest(EditingErrorKey.NOT_A_PARAMETER)
+                .message("\"" + text + "\" is not a parameter: write the name of a parameter to keep, or \"<type>"
+                        + " <name>=<value>\" for a parameter to add, the value being what the calls get")
+                .addParameter("parameter", text));
+    }
+
     static EditingException unsupportedEncoding(Path file, String reason) {
         return new EditingException(GeneratorException.badRequest(EditingErrorKey.UNSUPPORTED_ENCODING)
                 .message("The file " + file + " " + reason + ": gabier edits UTF-8 files only")

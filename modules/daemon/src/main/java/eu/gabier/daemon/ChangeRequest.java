@@ -1,6 +1,7 @@
 package eu.gabier.daemon;
 
 import eu.gabier.editing.application.ApplyCodeAction;
+import eu.gabier.editing.application.ChangeSignature;
 import eu.gabier.editing.application.CleanUpFile;
 import eu.gabier.editing.application.CreatePackageInfo;
 import eu.gabier.editing.application.CreateType;
@@ -18,6 +19,7 @@ import eu.gabier.editing.domain.ChangeReport;
 import eu.gabier.editing.domain.PackageName;
 import eu.gabier.editing.domain.Position;
 import eu.gabier.editing.domain.Range;
+import eu.gabier.editing.domain.SignatureParameter;
 import eu.gabier.editing.domain.TypeKind;
 import eu.gabier.protocol.ChangedFiles;
 import java.nio.file.InvalidPathException;
@@ -39,6 +41,7 @@ final class ChangeRequest {
     static final String CLASSES = "classes";
     static final String TIMEOUT = "timeout";
     static final String CLEAN_UPS = "cleanUps";
+    static final String PARAMETERS = "parameters";
     static final String NEW_NAME = "newName";
     static final String NAME = "name";
     static final String KIND = "kind";
@@ -190,6 +193,19 @@ final class ChangeRequest {
     DaemonMethod.Outcome run(MoveTypeToFile move, Position position) {
         Path file = file();
         ChangeReport report = dryRun() ? move.dryRun(file, position) : move.apply(file, position);
+
+        return DaemonMethod.Outcome.of(changed(report).toJson());
+    }
+
+    /**
+     * What giving the method at the position the new list of parameters does, written unless the request is a dry run.
+     * The list is one parameter to a line, an empty text being none.
+     */
+    DaemonMethod.Outcome run(ChangeSignature change, Position position) {
+        Path file = file();
+        List<SignatureParameter> list =
+                text(PARAMETERS).lines().map(SignatureParameter::of).toList();
+        ChangeReport report = dryRun() ? change.dryRun(file, position, list) : change.apply(file, position, list);
 
         return DaemonMethod.Outcome.of(changed(report).toJson());
     }

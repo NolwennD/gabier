@@ -123,6 +123,7 @@ final class Session extends Support {
             extracts.extractConstantWithTheFakeServer();
             extracts.extractFieldWithTheFakeServer();
             moves.moveTypeToFileWithTheFakeServer();
+            rewrites.changeSignatureWithTheFakeServer();
             moves.moveToAPackageWithTheFakeServer();
             moves.inlineWithTheFakeServer();
             moves.createWithTheFakeServer();

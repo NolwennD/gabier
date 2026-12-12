@@ -237,6 +237,8 @@ positions counted from 1 and `dryRun` in place of `--dry-run`.
 - `gabier extract-field`: turn an expression into a field of the class.
 - `gabier move-type-to-file`: make a nested type a top-level type in a file of its
   own.
+- `gabier change-signature` (`gabier help change-signature`): add, remove or reorder the parameters of a method,
+  and rewrite its calls.
 - `gabier move` (`gabier help move`): move Java classes to a package, creating the package when it does not exist.
 - `gabier inline`: replace a local variable, a method or a constant by its value (on the declaration of a method
   or constant: every use, and the declaration goes; on one use: that use only).

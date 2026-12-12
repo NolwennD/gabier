@@ -19,6 +19,7 @@ final class Capabilities {
             new ExtractConstant(),
             new ExtractField(),
             new MoveTypeToFile(),
+            new ChangeSignature(),
             new Move(),
             new Inline(),
             new Create(),

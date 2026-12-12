@@ -12,6 +12,7 @@ public enum EditingErrorKey implements ErrorKey {
     NO_SUCH_CODE_ACTION("editing-no-such-code-action"),
     NOT_A_PACKAGE_INFO("editing-not-a-package-info"),
     NOT_A_PACKAGE_NAME("editing-not-a-package-name"),
+    NOT_A_PARAMETER("editing-not-a-parameter"),
     NOT_A_TYPE_NAME("editing-not-a-type-name"),
     OVERLAPPING_EDITS("editing-overlapping-edits"),
     READ_FAILED("editing-read-failed"),

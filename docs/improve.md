@@ -967,6 +967,33 @@ from 99 imports) for what they do not set. A type that jdtls cannot resolve cann
 imports it cannot resolve loses them: run `gabier diagnostics <file>` first. To import one type that is missing, see
 "A compiler error that jdtls has a fix for". See `gabier help organize-imports`.
 
+### Parameters to add, remove or reorder
+
+Words: change signature, add a parameter, remove a parameter, reorder parameters of a method, new argument in every call
+
+Ask: `gabier change-signature --dry-run <file> <line>:<column> <parameter>...` with the position on the declaration of
+the method and the whole new list, one word per parameter: its name to keep it, `"<type> <name>=<value>"` to add one;
+then without `--dry-run`, and `gabier diagnostics`.
+
+Before (`Checkout.java` calls `pricing.price(2, 30)`):
+
+```java
+int price(int quantity, int unit);
+```
+
+After `gabier change-signature src/main/java/demo/Pricing.java 4:9 unit quantity "int discount=0"`:
+
+```java
+int price(int unit, int quantity, int discount);
+```
+
+and the call in `Checkout.java` is now `pricing.price(30, 2, 0)`: the implementations of the method follow too.
+
+Limits: the method is changed where it is first declared (one that implements or overrides another is refused). The
+change is written even when the code no longer compiles (a removed parameter that is still used, a method reference), so
+run `gabier diagnostics` on every file of the project afterwards. A parameter keeps its type and its name: `gabier
+rename` gives it another name. See `gabier help change-signature`.
+
 ### A class in the wrong package
 
 Words: move a class to another package, put a class in a package, new package for a class, imports follow the move

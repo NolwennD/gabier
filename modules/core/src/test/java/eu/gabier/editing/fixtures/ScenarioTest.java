@@ -22,6 +22,7 @@ import eu.gabier.editing.domain.PackageName;
 import eu.gabier.editing.domain.Position;
 import eu.gabier.editing.domain.Range;
 import eu.gabier.editing.domain.ReferenceLocations;
+import eu.gabier.editing.domain.SignatureParameter;
 import eu.gabier.editing.domain.TextEdit;
 import eu.gabier.editing.domain.TypeKind;
 import eu.gabier.editing.fixtures.Scenario.Answer;
@@ -857,6 +858,8 @@ class ScenarioTest {
                 LanguageServerErrorKey.NOT_INLINABLE,
                 LanguageServerErrorKey.NOT_MOVABLE,
                 LanguageServerErrorKey.NOT_MOVABLE_TO_PACKAGE,
+                LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE,
+                LanguageServerErrorKey.NO_SUCH_PARAMETER,
                 LanguageServerErrorKey.AMBIGUOUS_IMPORTS,
                 LanguageServerErrorKey.UNRESOLVED_IMPORTS,
                 LanguageServerErrorKey.NOT_CREATABLE)) {
@@ -872,6 +875,36 @@ class ScenarioTest {
     }
 
     @Test
+    void refusesAChangeOfSignatureWithWhatTheServerSaidOrTheParametersOfTheMethod() {
+        var request = new Request.ChangeSignature(FILE, POSITION, List.of(new SignatureParameter.Kept("a")));
+
+        assertThat(request.refusal(LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE)
+                        .parameters())
+                .doesNotContainKey("reason")
+                .containsEntry("file", FILE.toString());
+        assertThat(request.refusal(LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE, List.of("no"))
+                        .parameters())
+                .containsEntry("reason", "no");
+        assertThat(request.refusal(LanguageServerErrorKey.NO_SUCH_PARAMETER, List.of("z", "a", "b"))
+                        .parameters())
+                .containsEntry("name", "z")
+                .containsEntry("parameters", "a, b");
+        assertThat(request.refusal(LanguageServerErrorKey.NOT_READY).key()).isEqualTo(LanguageServerErrorKey.NOT_READY);
+        assertThat(request.refusal(LanguageServerErrorKey.REQUEST_FAILED, List.of("-32603", "boom"))
+                        .key())
+                .isEqualTo(LanguageServerErrorKey.REQUEST_FAILED);
+        assertThat(request.refusal(LanguageServerErrorKey.FILE_MISSING).key())
+                .isEqualTo(LanguageServerErrorKey.FILE_MISSING);
+        assertThat(request.refusal(LanguageServerErrorKey.NOT_A_FILE).key())
+                .isEqualTo(LanguageServerErrorKey.NOT_A_FILE);
+        assertThat(request.refusal(LanguageServerErrorKey.FILE_OUTSIDE_PROJECT).key())
+                .isEqualTo(LanguageServerErrorKey.FILE_OUTSIDE_PROJECT);
+        assertThatExceptionOfType(IllegalArgumentException.class)
+                .isThrownBy(() -> request.refusal(LanguageServerErrorKey.NOT_MOVABLE));
+        assertThat(request.resolvedIn(Path.of("/root")).parameters()).isEqualTo(request.parameters());
+    }
+
+    @Test
     void refusesAnActionThatIsNotApplicableOnlyForTheEditOfACodeAction() {
         var requests = List.<Request>of(
                 new Request.Diagnostics(FILE),
@@ -883,6 +916,7 @@ class ScenarioTest {
                 new Request.ExtractConstant(FILE, SELECTION, "C"),
                 new Request.ExtractField(FILE, SELECTION, "f"),
                 new Request.MoveTypeToFile(FILE, POSITION),
+                new Request.ChangeSignature(FILE, POSITION, List.of()),
                 new Request.MoveToPackage(List.of(FILE), PackageName.of("a.b")),
                 new Request.Inline(FILE, POSITION),
                 new Request.References(FILE, POSITION, false),

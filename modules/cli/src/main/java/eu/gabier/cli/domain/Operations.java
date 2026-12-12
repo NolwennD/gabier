@@ -389,6 +389,53 @@ public final class Operations {
                     Refusals.NOT_READY),
             List.of(FILE, LINE, COLUMN, DRY_RUN));
 
+    public static final Operation CHANGE_SIGNATURE = new Operation(
+            "change-signature",
+            "add, remove or reorder the parameters of a method, and rewrite its calls",
+            """
+            The position is in the declaration of the method (its name, its parameters, its return type), not on a
+            call. A constructor is changed the same way.
+            The parameters given are the whole new list, in its order: the name of a parameter keeps it,
+            <type> <name>=<value> adds one, and a parameter that is not named is removed.
+            The declaration, the calls of the project and the methods that implement or override it are rewritten.
+            Change a method where it is first declared: one that implements or overrides another is refused, and the
+            refusal names that other type.
+            Write the type of an added parameter with its package (java.util.List<String>): the declarations import it.
+            The value is written in every call as it is, so write it as those files can read it.
+            The method keeps its name, its visibility, its return type and its exceptions, and a parameter that is kept
+            keeps its type and its name (rename gives it another name).
+            jdtls writes the change even when the result does not compile, and says nothing of it: a removed parameter
+            that the body still uses, a list that another method of the class has, a type that is not imported, a method
+            reference (Math::max) that no longer fits. Run diagnostics on every file of the project afterwards.
+            An existing Javadoc of the method gets an @param line, to complete, for an added parameter.\
+            """,
+            List.of(
+                    """
+                    language-server-signature-not-changeable: no signature is changed there (the position is not in the \
+                    declaration of a method, or jdtls declines: a method that implements or overrides another, a list \
+                    that changes nothing, a name given twice, a name or a value that Java does not take); the parameter \
+                    reason holds what jdtls said, when it says something\
+                    """,
+                    "language-server-no-such-parameter: a name of the list is no parameter of the method; the refusal"
+                            + " names those it has",
+                    "editing-not-a-parameter: a parameter given is neither a name nor <type> <name>=<value>",
+                    Refusals.FILE_OUTSIDE_PROJECT,
+                    Refusals.FILE_MISSING,
+                    Refusals.NOT_A_FILE,
+                    Refusals.STALE_EDIT_OF_FILES,
+                    Refusals.REQUEST_FAILED,
+                    Refusals.NOT_READY),
+            List.of(
+                    FILE,
+                    LINE,
+                    COLUMN,
+                    Parameter.array(
+                            "parameters",
+                            "the whole new list of parameters, in its order: the name of a parameter to keep, or"
+                                    + " \"<type> <name>=<value>\" for one to add, the value being what the calls get;"
+                                    + " an empty list leaves the method with no parameter"),
+                    DRY_RUN));
+
     public static final Operation MOVE = new Operation(
             "move",
             "move Java classes to a package, creating the package when it does not exist",
@@ -732,6 +779,7 @@ public final class Operations {
                 EXTRACT_CONSTANT,
                 EXTRACT_FIELD,
                 MOVE_TYPE_TO_FILE,
+                CHANGE_SIGNATURE,
                 MOVE,
                 INLINE,
                 CREATE,

@@ -112,6 +112,20 @@ public interface JavaLanguageServer {
     ChangeSet moveTypeToFile(Path file, Position position);
 
     /**
+     * What giving the method declared at a position a new list of parameters changes: the declaration, the calls, and
+     * the declarations and calls of the methods that implement or override it. The list is the whole new one, in its
+     * order: a parameter of the method that it does not name is removed. The position is in the declaration of the
+     * method, not on a call. The server applies what Java allows it to write even when the result does not compile (a
+     * removed parameter that the body still uses), which {@link #diagnostics} shows afterwards.
+     *
+     * @param parameters the new list of parameters
+     * @return the change set to apply
+     * @throws LanguageServerException if the server is not ready, the file is not a file of its project (outside it,
+     *     missing or a folder), the list keeps a parameter the method does not have, or the signature cannot be changed
+     */
+    ChangeSet changeSignature(Path file, Position position, List<SignatureParameter> parameters);
+
+    /**
      * What moving files to a package changes: each file goes to the folder of the package under its own source folder,
      * keeping its name, its {@code package} line is rewritten, and the imports and the references of the project are
      * updated. The folder of a package that does not exist yet is not created by the server: the change set moves the

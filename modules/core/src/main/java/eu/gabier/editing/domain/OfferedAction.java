@@ -35,6 +35,8 @@ public record OfferedAction(String kind, String title) {
             "extract-method",
             "refactor.extract.constant",
             "extract-constant",
+            "refactor.change.signature",
+            "change-signature",
             INLINE,
             "inline");
 

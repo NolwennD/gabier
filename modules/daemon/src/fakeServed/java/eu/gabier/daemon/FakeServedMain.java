@@ -10,6 +10,7 @@ import eu.gabier.editing.domain.PackageName;
 import eu.gabier.editing.domain.Position;
 import eu.gabier.editing.domain.Range;
 import eu.gabier.editing.domain.ReferenceLocations;
+import eu.gabier.editing.domain.SignatureParameter;
 import eu.gabier.editing.domain.TypeKind;
 import eu.gabier.editing.fixtures.CleanUpScenarios;
 import eu.gabier.editing.fixtures.CodeActionScenarios;
@@ -19,6 +20,7 @@ import eu.gabier.editing.fixtures.PackageRenameScenarios;
 import eu.gabier.editing.fixtures.ProjectDiagnosticsScenarios;
 import eu.gabier.editing.fixtures.Scenario;
 import eu.gabier.editing.fixtures.Scenarios;
+import eu.gabier.editing.fixtures.SignatureScenarios;
 import eu.gabier.protocol.JdtlsProgress;
 import eu.gabier.protocol.JdtlsState;
 import eu.gabier.protocol.ProjectJdks;
@@ -153,6 +155,8 @@ public final class FakeServedMain {
                 Scenarios.EXTRACT_FIELD_TO_AN_INVALID_NAME,
                 Scenarios.MOVE_A_STATIC_NESTED_TYPE,
                 Scenarios.MOVE_A_TOP_LEVEL_TYPE,
+                SignatureScenarios.REORDER_PARAMETERS,
+                SignatureScenarios.KEEP_A_PARAMETER_THE_METHOD_DOES_NOT_HAVE,
                 PackageMoveScenarios.MOVE_A_CLASS_TO_A_NEW_PACKAGE,
                 PackageMoveScenarios.MOVE_A_CLASS_TO_THE_PACKAGE_IT_IS_IN,
                 Scenarios.INLINE_A_CONSTANT,
@@ -345,6 +349,11 @@ public final class FakeServedMain {
         @Override
         public ChangeSet extractMethod(Path file, Range selection, String name) {
             return server.extractMethod(file, selection, name);
+        }
+
+        @Override
+        public ChangeSet changeSignature(Path file, Position position, List<SignatureParameter> parameters) {
+            return server.changeSignature(file, position, parameters);
         }
 
         @Override

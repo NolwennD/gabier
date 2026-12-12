@@ -119,7 +119,8 @@ record SelfCheck(@Nullable String daemonModule, @Nullable String position) {
         List<String> heard = new ArrayList<>();
         try {
             var none = new ImportChoices();
-            var jdtls = new JdtlsClient(heard::add, publication -> {}, registration -> {}, unregistration -> {}, none);
+            var jdtls = new JdtlsClient(
+                    heard::add, publication -> {}, registration -> {}, unregistration -> {}, none, new ShownErrors());
             machinery.endpointOf().apply(jdtls).notify("language/status", STATUS);
             if (heard.isEmpty()) {
                 problems.add("The notification language/status did not reach the jdtls client");

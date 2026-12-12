@@ -22,6 +22,7 @@ class LanguageServerExceptionTest {
                         "language-server-file-missing",
                         "language-server-file-outside-project",
                         "language-server-invalid-name",
+                        "language-server-no-such-parameter",
                         "language-server-no-such-symbol",
                         "language-server-not-applicable",
                         "language-server-not-creatable",
@@ -32,6 +33,7 @@ class LanguageServerExceptionTest {
                         "language-server-not-movable-to-package",
                         "language-server-not-ready",
                         "language-server-request-failed",
+                        "language-server-signature-not-changeable",
                         "language-server-unresolved-imports");
     }
 
@@ -167,6 +169,47 @@ class LanguageServerExceptionTest {
         assertThat(exception)
                 .hasMessage("A record cannot be created in " + FILE + ": the file is outside every source folder of"
                         + " the project, or the Java level of the project has no such type");
+    }
+
+    @Test
+    void saysThatNoSignatureCanBeChangedOutsideADeclarationWhenTheServerSaidNothing() {
+        LanguageServerException exception =
+                LanguageServerException.signatureNotChangeable(FILE, new Position(4, 7), null);
+
+        assertThat(exception.key()).isEqualTo(LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE);
+        assertThat(exception.status()).isEqualTo(ErrorStatus.BAD_REQUEST);
+        assertThat(exception.parameters()).isEqualTo(Map.of("file", FILE.toString(), "line", "4", "column", "7"));
+        assertThat(exception)
+                .hasMessage("The signature of the method at 4:7 in " + FILE + " cannot be changed: the position is not"
+                        + " in the declaration of a method (its"
+                        + " name, its parameters or its return"
+                        + " type), or the language server gives no"
+                        + " reason");
+    }
+
+    @Test
+    void relaysWhatTheServerSaidOfASignatureItDoesNotChange() {
+        LanguageServerException exception = LanguageServerException.signatureNotChangeable(
+                FILE, new Position(4, 7), "Duplicate parameter name: 'a'.");
+
+        assertThat(exception.parameters()).containsEntry("reason", "Duplicate parameter name: 'a'.");
+        assertThat(exception)
+                .hasMessage("The signature of the method at 4:7 in " + FILE + " cannot be changed: the language server"
+                        + " says: Duplicate parameter name: 'a'.");
+    }
+
+    @Test
+    void namesTheParametersAMethodHasWhenTheListKeepsOneItDoesNotHave() {
+        LanguageServerException exception =
+                LanguageServerException.noSuchParameter(FILE, new Position(4, 7), "c", List.of("a", "b"));
+
+        assertThat(exception.key()).isEqualTo(LanguageServerErrorKey.NO_SUCH_PARAMETER);
+        assertThat(exception.parameters())
+                .isEqualTo(
+                        Map.of("file", FILE.toString(), "line", "4", "column", "7", "name", "c", "parameters", "a, b"));
+        assertThat(exception).hasMessage("The method at 4:7 in " + FILE + " has no parameter named \"c\": it has a, b");
+        assertThat(LanguageServerException.noSuchParameter(FILE, new Position(4, 7), "c", List.of()))
+                .hasMessage("The method at 4:7 in " + FILE + " has no parameter named \"c\": it has none");
     }
 
     @Test

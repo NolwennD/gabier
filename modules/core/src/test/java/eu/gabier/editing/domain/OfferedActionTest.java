@@ -13,7 +13,8 @@ class OfferedActionTest {
                 "refactor.extract.variable", "extract-variable",
                 "refactor.extract.field", "extract-field",
                 "refactor.extract.function", "extract-method",
-                "refactor.extract.constant", "extract-constant");
+                "refactor.extract.constant", "extract-constant",
+                "refactor.change.signature", "change-signature");
 
         commands.forEach((kind, command) -> assertThat(new OfferedAction(kind, "Whatever the server says").command())
                 .as(kind)
@@ -63,9 +64,9 @@ class OfferedActionTest {
 
     @Test
     void namesNoCommandForAKindGabierHasNoCommandFor() {
-        for (var kind : new String[] {
-            "", "quickfix", "quickassist", "refactor", "refactor.introduce.parameter", "refactor.change.signature"
-        }) {
+        for (var kind :
+                new String[] {"", "quickfix", "quickassist", "refactor", "refactor.introduce.parameter", "refactor.move"
+                }) {
             assertThat(new OfferedAction(kind, "A title").command()).as(kind).isEmpty();
         }
     }

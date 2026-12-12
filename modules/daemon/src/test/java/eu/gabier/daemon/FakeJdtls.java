@@ -48,6 +48,8 @@ import org.eclipse.lsp4j.InitializeResult;
 import org.eclipse.lsp4j.InitializedParams;
 import org.eclipse.lsp4j.Location;
 import org.eclipse.lsp4j.LocationLink;
+import org.eclipse.lsp4j.MessageParams;
+import org.eclipse.lsp4j.MessageType;
 import org.eclipse.lsp4j.PrepareRenameDefaultBehavior;
 import org.eclipse.lsp4j.PrepareRenameParams;
 import org.eclipse.lsp4j.PrepareRenameResult;
@@ -151,6 +153,10 @@ final class FakeJdtls implements JdtlsStarter, AutoCloseable {
     private final List<CodeAction> resolveRequests = new CopyOnWriteArrayList<>();
     private CompletableFuture<JdtlsServer.RefactorEdit> refactorEditAnswer = new CompletableFuture<>();
     private final List<JdtlsServer.RefactorEditParams> refactorEditRequests = new CopyOnWriteArrayList<>();
+    private CompletableFuture<JdtlsServer.SignatureInfo> signatureInfoAnswer = new CompletableFuture<>();
+    private final List<CodeActionParams> signatureInfoRequests = new CopyOnWriteArrayList<>();
+    private final List<MessageParams> shownOnSignatureInfo = new CopyOnWriteArrayList<>();
+    private final List<MessageParams> shownOnRefactorEdit = new CopyOnWriteArrayList<>();
     private CompletableFuture<WorkspaceEdit> cleanupAnswer = new CompletableFuture<>();
     private final List<TextDocumentIdentifier> cleanupRequests = new CopyOnWriteArrayList<>();
     private final List<Object> configurations = new CopyOnWriteArrayList<>();
@@ -356,6 +362,32 @@ final class FakeJdtls implements JdtlsStarter, AutoCloseable {
      */
     FakeJdtls refactorEditAnswers(CompletableFuture<JdtlsServer.RefactorEdit> answer) {
         this.refactorEditAnswer = scripted("getRefactorEdit", answer);
+        return this;
+    }
+
+    /**
+     * The answer to {@code java/getChangeSignatureInfo}, whatever the request: the signature, null or a failed future.
+     * Unscripted, the request never gets an answer.
+     */
+    FakeJdtls signatureInfoAnswers(CompletableFuture<JdtlsServer.SignatureInfo> answer) {
+        this.signatureInfoAnswer = scripted("getChangeSignatureInfo", answer);
+        return this;
+    }
+
+    /** The {@code java/getChangeSignatureInfo} requests received, in order. */
+    List<CodeActionParams> signatureInfoRequests() {
+        return signatureInfoRequests;
+    }
+
+    /** A message jdtls shows the user ({@code window/showMessage}) while it answers the signature of a method. */
+    FakeJdtls showsOnSignatureInfo(MessageType type, String message) {
+        shownOnSignatureInfo.add(new MessageParams(type, message));
+        return this;
+    }
+
+    /** A message jdtls shows the user while it answers {@code java/getRefactorEdit}. */
+    FakeJdtls showsOnRefactorEdit(MessageType type, String message) {
+        shownOnRefactorEdit.add(new MessageParams(type, message));
         return this;
     }
 
@@ -874,7 +906,17 @@ final class FakeJdtls implements JdtlsStarter, AutoCloseable {
             received.add("getRefactorEdit "
                     + named(params.context().getTextDocument().getUri()));
             refactorEditRequests.add(params);
+            shownOnRefactorEdit.forEach(client::showMessage);
             return refactorEditAnswer;
+        }
+
+        @Override
+        public CompletableFuture<SignatureInfo> getChangeSignatureInfo(CodeActionParams params) {
+            received.add(
+                    "getChangeSignatureInfo " + named(params.getTextDocument().getUri()));
+            signatureInfoRequests.add(params);
+            shownOnSignatureInfo.forEach(client::showMessage);
+            return signatureInfoAnswer;
         }
 
         @Override

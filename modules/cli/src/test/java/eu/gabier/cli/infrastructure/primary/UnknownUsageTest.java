@@ -23,6 +23,7 @@ class UnknownUsageTest extends CliTest {
                         extractConstantWithoutAFileTwoPositionsAndAName(),
                         extractFieldWithoutAFileTwoPositionsAndAName(),
                         withoutAFileAndOnePosition("move-type-to-file"),
+                        changeSignatureWithoutAFileAndAPosition(),
                         moveWithoutAFileAndAPackage(),
                         withoutAFileAndOnePosition("inline"),
                         createWithoutAFileAndAKind(),
@@ -44,6 +45,13 @@ class UnknownUsageTest extends CliTest {
 
     private static List<List<String>> wordsOfACommandThatDoNotMatchItsUsage() {
         return List.of(List.of("status", "stop"), List.of("diagnostics", "--dry-run", "A.java"));
+    }
+
+    private static List<List<String>> changeSignatureWithoutAFileAndAPosition() {
+        return List.of(
+                List.of("change-signature"),
+                List.of("change-signature", "A.java"),
+                List.of("change-signature", "--dry-run", "A.java"));
     }
 
     private static List<List<String>> diagnosticsWithoutAFile() {

@@ -53,6 +53,7 @@ final class JdtlsSession implements AutoCloseable {
     private final Consumer<String> log;
     private final JdtlsClient client;
     private final ImportChoices choices = new ImportChoices();
+    private final ShownErrors errors = new ShownErrors();
     private final WatchedFiles watched;
     private final JdtlsServer server;
     private final JdtlsWatch watch;
@@ -86,8 +87,8 @@ final class JdtlsSession implements AutoCloseable {
         this.process = connection.process();
         this.workspace = workspace;
         this.log = log;
-        this.client =
-                new JdtlsClient(log, progress::status, diagnostics, watched::register, watched::unregister, choices);
+        this.client = new JdtlsClient(
+                log, progress::status, diagnostics, watched::register, watched::unregister, choices, errors);
         var launcher = new LSPLauncher.Builder<JdtlsServer>()
                 .setLocalService(client)
                 .setRemoteInterface(JdtlsServer.class)
@@ -201,6 +202,11 @@ final class JdtlsSession implements AutoCloseable {
     /** The types jdtls could not choose an import for, in the request being answered. */
     ImportChoices importChoices() {
         return choices;
+    }
+
+    /** The errors jdtls showed the user. */
+    ShownErrors shownErrors() {
+        return errors;
     }
 
     long pid() {

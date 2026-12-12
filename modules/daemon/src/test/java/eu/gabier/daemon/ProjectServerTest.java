@@ -17,6 +17,7 @@ import eu.gabier.editing.domain.PackageName;
 import eu.gabier.editing.domain.Position;
 import eu.gabier.editing.domain.Range;
 import eu.gabier.editing.domain.ReferenceLocations;
+import eu.gabier.editing.domain.SignatureParameter;
 import eu.gabier.editing.domain.TypeKind;
 import eu.gabier.protocol.JdtlsProgress;
 import eu.gabier.protocol.JdtlsState;
@@ -227,6 +228,11 @@ class ProjectServerTest {
 
         @Override
         public ChangeSet extractMethod(Path file, Range selection, String name) {
+            return RENAMED;
+        }
+
+        @Override
+        public ChangeSet changeSignature(Path file, Position position, List<SignatureParameter> parameters) {
             return RENAMED;
         }
 
@@ -481,6 +487,14 @@ class ProjectServerTest {
         }
 
         @Test
+        void aChangeOfSignatureStartsItToo() {
+            assertThat(project.changeSignature(FILE, new Position(0, 0), List.of(new SignatureParameter.Kept("x"))))
+                    .isEqualTo(ScriptedServer.RENAMED);
+
+            assertThat(starter.starts).hasValue(1);
+        }
+
+        @Test
         void aMoveOfATypeStartsItToo() {
             assertThat(project.moveTypeToFile(FILE, new Position(0, 0))).isEqualTo(ScriptedServer.RENAMED);
 
@@ -557,6 +571,7 @@ class ProjectServerTest {
             project.extractField(FILE, new Range(new Position(0, 0), new Position(0, 1)), "x");
             project.extractMethod(FILE, new Range(new Position(0, 0), new Position(0, 1)), "x");
             project.moveTypeToFile(FILE, new Position(0, 0));
+            project.changeSignature(FILE, new Position(0, 0), List.of());
             project.moveToPackage(List.of(FILE), PackageName.of("demo"));
             project.inline(FILE, new Position(0, 0));
             project.createType(FILE, TypeKind.RECORD);

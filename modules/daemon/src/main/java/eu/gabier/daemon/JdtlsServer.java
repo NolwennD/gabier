@@ -21,6 +21,13 @@ interface JdtlsServer extends LanguageServer {
     CompletableFuture<RefactorEdit> getRefactorEdit(RefactorEditParams params);
 
     /**
+     * The signature of the method declared at the position of the params, for a change of signature; null when the
+     * position is in no method declaration, and an {@code errorMessage} when jdtls does not change that one.
+     */
+    @JsonRequest("java/getChangeSignatureInfo")
+    CompletableFuture<SignatureInfo> getChangeSignatureInfo(CodeActionParams params);
+
+    /**
      * The clean-ups of a file, the ones of the setting {@code java.cleanup.actions} in the order of the list: one edit
      * of the whole text, none (or a null answer) when nothing changes. jdtls offers no way to name the clean-ups in the
      * request.
@@ -78,8 +85,57 @@ interface JdtlsServer extends LanguageServer {
      *
      * @param command the refactoring, for instance {@code extractVariable}
      * @param context the file and the selection the refactoring applies to
+     * @param commandArguments what a refactoring that needs more than a selection reads, in its order; null for the
+     *     others, and Gson leaves it out
      */
-    record RefactorEditParams(String command, CodeActionParams context) {}
+    record RefactorEditParams(
+            String command,
+            CodeActionParams context,
+            @Nullable List<Object> commandArguments) {
+
+        /** A refactoring that needs no more than the selection. */
+        RefactorEditParams(String command, CodeActionParams context) {
+            this(command, context, null);
+        }
+    }
+
+    /**
+     * What jdtls answers to {@code java/getChangeSignatureInfo}: the method, or why it does not change it.
+     *
+     * @param methodIdentifier the handle of the method, which the change is asked for with
+     * @param modifier its visibility, empty for the default one
+     * @param returnType its return type
+     * @param methodName its name
+     * @param parameters its parameters, in their order
+     * @param exceptions the exceptions it throws
+     * @param errorMessage why jdtls does not change the method; the other components are then absent
+     */
+    record SignatureInfo(
+            @Nullable String methodIdentifier,
+            @Nullable String modifier,
+            @Nullable String returnType,
+            @Nullable String methodName,
+            @Nullable List<MethodParameter> parameters,
+            @Nullable List<MethodException> exceptions,
+            @Nullable String errorMessage) {}
+
+    /**
+     * A parameter, as jdtls reads and writes it.
+     *
+     * @param type its type
+     * @param name its name
+     * @param defaultValue what the calls get for an added parameter
+     * @param originalIndex its place in the method as it is, -1 for an added one
+     */
+    record MethodParameter(String type, String name, String defaultValue, int originalIndex) {}
+
+    /**
+     * An exception of the {@code throws} clause, as jdtls reads and writes it.
+     *
+     * @param type its fully qualified name
+     * @param typeHandleIdentifier the handle of the type
+     */
+    record MethodException(String type, String typeHandleIdentifier) {}
 
     /**
      * What jdtls answers: the edit, and the command the client then runs. For a refactoring that introduces a name, the

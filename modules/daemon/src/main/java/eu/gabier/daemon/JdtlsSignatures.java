@@ -1,0 +1,124 @@
+package eu.gabier.daemon;
+
+import eu.gabier.editing.domain.ChangeSet;
+import eu.gabier.editing.domain.FileChange;
+import eu.gabier.editing.domain.LanguageServerException;
+import eu.gabier.editing.domain.Position;
+import eu.gabier.editing.domain.SignatureParameter;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import org.eclipse.lsp4j.CodeActionContext;
+import org.eclipse.lsp4j.CodeActionParams;
+import org.eclipse.lsp4j.TextDocumentIdentifier;
+import org.jspecify.annotations.Nullable;
+
+/** The change of signature of {@link JdtlsLanguageServer}. The facade holds the lock. */
+final class JdtlsSignatures {
+
+    /** The place jdtls reads as that of a parameter the method does not have yet. */
+    private static final int ADDED = -1;
+
+    private final JdtlsLanguageServer server;
+
+    JdtlsSignatures(JdtlsLanguageServer server) {
+        this.server = server;
+    }
+
+    /**
+     * Gives the method declared at the position the new list of parameters. jdtls is asked for the method first
+     * ({@code java/getChangeSignatureInfo}: its handle, its parameters and their places), then for the edit ({@code
+     * java/getRefactorEdit} with the command {@code changeSignature}, whose arguments are, in this order: the handle,
+     * whether to keep the old method as a delegate (no), the name, the visibility, the return type, the whole new list
+     * of parameters, the exceptions, and whether to preview (no)). Only the list changes; the rest is sent back as it
+     * came. An edit jdtls declines comes with no message: it shows why ({@code window/showMessage}, {@link
+     * ShownErrors}).
+     *
+     * @throws LanguageServerException if jdtls is not ready, the file is not in its project, the list keeps a parameter
+     *     the method does not have or jdtls does not change the signature
+     * @throws JdtlsException if jdtls dies, does not answer in time or answers what the adapter cannot apply
+     */
+    ChangeSet changeSignature(Path file, Position position, List<SignatureParameter> parameters) {
+        JdtlsSession session = server.ready();
+        Path path = JdtlsProject.normalized(file);
+        JdtlsProject.textInProject(session, path);
+        var at = new org.eclipse.lsp4j.Position(position.line(), position.column());
+        var context = new CodeActionParams(
+                new TextDocumentIdentifier(path.toUri().toString()),
+                new org.eclipse.lsp4j.Range(at, at),
+                new CodeActionContext(List.of()));
+        String change = "the change of the signature at " + position + " of " + path;
+        JdtlsWatch watch = session.newWatch();
+        try {
+            server.prepare(session, watch);
+            var method = watch.await(
+                            change,
+                            () -> JdtlsRequests.unlessDeclined(session.server().getChangeSignatureInfo(context)))
+                    .orElseThrow(() -> LanguageServerException.signatureNotChangeable(path, position, null));
+            if (method.errorMessage() != null) {
+                throw LanguageServerException.signatureNotChangeable(path, position, method.errorMessage());
+            }
+            List<Object> arguments = List.of(
+                    Objects.requireNonNull(method.methodIdentifier()),
+                    false,
+                    Objects.requireNonNull(method.methodName()),
+                    Objects.requireNonNull(method.modifier()),
+                    Objects.requireNonNull(method.returnType()),
+                    newList(path, position, Objects.requireNonNull(method.parameters()), parameters),
+                    Objects.requireNonNull(method.exceptions()),
+                    false);
+            session.shownErrors().clear();
+            var answer = watch.await(
+                    change,
+                    () -> JdtlsRequests.unlessDeclined(session.server()
+                            .getRefactorEdit(
+                                    new JdtlsServer.RefactorEditParams("changeSignature", context, arguments))));
+            var edit = answer.map(JdtlsServer.RefactorEdit::edit).orElse(null);
+            List<FileChange> changes = edit == null ? List.of() : WorkspaceEdits.of(edit, JdtlsProject::textOnDisk);
+            if (changes.isEmpty()) {
+                throw LanguageServerException.signatureNotChangeable(
+                        path,
+                        position,
+                        answer.map(JdtlsServer.RefactorEdit::errorMessage).orElseGet(() -> shown(session)));
+            }
+
+            return new ChangeSet(changes);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new JdtlsException("Interrupted while waiting for " + change, interrupted);
+        }
+    }
+
+    private static @Nullable String shown(JdtlsSession session) {
+        return session.shownErrors().last().orElse(null);
+    }
+
+    /** The new list as jdtls reads it: a kept parameter as jdtls described it, an added one with no place. */
+    private static List<JdtlsServer.MethodParameter> newList(
+            Path path,
+            Position position,
+            List<JdtlsServer.MethodParameter> current,
+            List<SignatureParameter> parameters) {
+        List<JdtlsServer.MethodParameter> list = new ArrayList<>();
+        for (SignatureParameter parameter : parameters) {
+            switch (parameter) {
+                case SignatureParameter.Added added ->
+                    list.add(new JdtlsServer.MethodParameter(added.type(), added.name(), added.value(), ADDED));
+                case SignatureParameter.Kept kept ->
+                    list.add(current.stream()
+                            .filter(candidate -> candidate.name().equals(kept.name()))
+                            .findFirst()
+                            .orElseThrow(() -> LanguageServerException.noSuchParameter(
+                                    path,
+                                    position,
+                                    kept.name(),
+                                    current.stream()
+                                            .map(JdtlsServer.MethodParameter::name)
+                                            .toList())));
+            }
+        }
+
+        return list;
+    }
+}

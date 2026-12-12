@@ -15,6 +15,7 @@ sealed interface Capability
                 ExtractConstant,
                 ExtractField,
                 MoveTypeToFile,
+                ChangeSignature,
                 Move,
                 Inline,
                 Create,

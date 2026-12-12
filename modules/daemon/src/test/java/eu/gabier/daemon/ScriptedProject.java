@@ -11,6 +11,7 @@ import eu.gabier.editing.domain.PackageName;
 import eu.gabier.editing.domain.Position;
 import eu.gabier.editing.domain.Range;
 import eu.gabier.editing.domain.ReferenceLocations;
+import eu.gabier.editing.domain.SignatureParameter;
 import eu.gabier.editing.domain.TypeKind;
 import eu.gabier.protocol.JdtlsProgress;
 import eu.gabier.protocol.JdtlsState;
@@ -262,6 +263,11 @@ final class ScriptedProject implements ServedProject {
     @Override
     public ChangeSet extractMethod(Path file, Range selection, String name) {
         return server.extractMethod(file, selection, name);
+    }
+
+    @Override
+    public ChangeSet changeSignature(Path file, Position position, List<SignatureParameter> parameters) {
+        return server.changeSignature(file, position, parameters);
     }
 
     @Override

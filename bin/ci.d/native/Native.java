@@ -46,8 +46,8 @@ public final class Native extends Support {
                         + " the real daemon (status, stop, no daemon, stale socket, second daemon, SIGTERM,"
                         + " diagnostics with no jdtls to start and with the fake language server, diagnostics --watch,"
                         + " rename, organize-imports, cleanup, extract-variable, extract-method, extract-constant,"
-                        + " extract-field, move-type-to-file, move, inline and affected-tests included, the daemon"
-                        + " started on demand, start and start --wait)");
+                        + " extract-field, move-type-to-file, change-signature, move, inline and affected-tests"
+                        + " included, the daemon started on demand, start and start --wait)");
             if (skip != null) {
                 System.out.println("skip: " + skip);
             }

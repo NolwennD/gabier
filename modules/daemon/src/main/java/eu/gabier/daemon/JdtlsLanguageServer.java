@@ -12,6 +12,7 @@ import eu.gabier.editing.domain.PackageName;
 import eu.gabier.editing.domain.Position;
 import eu.gabier.editing.domain.Range;
 import eu.gabier.editing.domain.ReferenceLocations;
+import eu.gabier.editing.domain.SignatureParameter;
 import eu.gabier.editing.domain.TypeKind;
 import eu.gabier.protocol.ImportSettings;
 import eu.gabier.protocol.JdtlsProgress;
@@ -116,6 +117,7 @@ final class JdtlsLanguageServer implements StartedLanguageServer {
     private final JdtlsInlining inlining = new JdtlsInlining(this);
 
     private final JdtlsMoves moves = new JdtlsMoves(this);
+    private final JdtlsSignatures signatures = new JdtlsSignatures(this);
 
     private final JdtlsRefactorings refactorings = new JdtlsRefactorings(this);
 
@@ -307,6 +309,11 @@ final class JdtlsLanguageServer implements StartedLanguageServer {
     @Override
     public synchronized ChangeSet extractMethod(Path file, Range selection, String name) {
         return refactorings.extractMethod(file, selection, name);
+    }
+
+    @Override
+    public synchronized ChangeSet changeSignature(Path file, Position position, List<SignatureParameter> parameters) {
+        return signatures.changeSignature(file, position, parameters);
     }
 
     @Override

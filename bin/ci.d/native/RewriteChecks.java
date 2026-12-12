@@ -2,7 +2,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** {@code rename}, {@code organize-imports} and {@code cleanup} against the daemon served by the fake language server. */
+/**
+ * {@code rename}, {@code organize-imports}, {@code cleanup} and {@code change-signature} against the daemon served by
+ * the fake language server.
+ */
 final class RewriteChecks extends Checks {
 
     RewriteChecks(Session session) {
@@ -208,5 +211,50 @@ final class RewriteChecks extends Checks {
                 "gabier cleanup of a file with nothing to clean says there is nothing to change");
         gabier("stop");
         expect(ends(process), "the daemon served by the fake stops after the clean-up");
+    }
+
+    /**
+     * {@code gabier change-signature} against the daemon served by the fake language server: the dry run writes nothing,
+     * the parameters are reordered with the arguments of the calls, and a name the method does not have is refused as a
+     * problem object that writes nothing.
+     */
+    void changeSignatureWithTheFakeServer() throws IOException, InterruptedException {
+        Path project = directory.resolve("change-signature-project");
+        Process process = startDaemon(fakeDaemon, project.toString());
+        if (process == null) {
+            failed();
+            return;
+        }
+        Path pricing = project.resolve("src/main/java/demo/Pricing.java");
+        Path checkout = project.resolve("src/main/java/demo/app/Checkout.java");
+        String file = "change-signature-project/src/main/java/demo/Pricing.java";
+        String original = Files.readString(pricing);
+
+        Run dryRun = gabier("change-signature", "--dry-run", file, "4:9", "unit", "quantity", "currency");
+        expect(
+                dryRun.exit() == 0
+                        && dryRun.err().isEmpty()
+                        && dryRun.out().lines().findFirst().orElse("").equals("dry run, nothing written")
+                        && dryRun.out().contains("+    int price(int unit, int quantity, String currency);")
+                        && Files.readString(pricing).equals(original),
+                "gabier change-signature --dry-run lists the files and the diff and writes nothing");
+
+        Run unknown = gabier("change-signature", file, "4:9", "quantity", "price");
+        expect(
+                unknown.exit() == 2
+                        && unknown.out().isEmpty()
+                        && unknown.err().contains("(language-server-no-such-parameter; ")
+                        && Files.readString(pricing).equals(original),
+                "change-signature refuses a parameter the method does not have as a problem object, exit 2");
+
+        Run changed = gabier("change-signature", file, "4:9", "unit", "quantity", "currency");
+        expect(
+                changed.exit() == 0
+                        && changed.out().contains("modified " + pricing)
+                        && changed.out().contains("modified " + checkout)
+                        && Files.readString(checkout).contains("pricing.price(30, 2, \"EUR\")"),
+                "gabier change-signature rewrites the declaration and the arguments of the calls");
+        gabier("stop");
+        expect(ends(process), "the daemon served by the fake stops after a change of signature");
     }
 }

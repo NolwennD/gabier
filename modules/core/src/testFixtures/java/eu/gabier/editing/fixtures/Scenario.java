@@ -19,6 +19,7 @@ import eu.gabier.editing.domain.PackageName;
 import eu.gabier.editing.domain.Position;
 import eu.gabier.editing.domain.Range;
 import eu.gabier.editing.domain.ReferenceLocations;
+import eu.gabier.editing.domain.SignatureParameter;
 import eu.gabier.editing.domain.TypeKind;
 import eu.gabier.shared.error.domain.Assert;
 import java.io.IOException;
@@ -89,6 +90,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                         "extracted",
                         request);
             case Answer.Moved _ -> require(request instanceof Request.MoveTypeToFile, "moved", request);
+            case Answer.SignatureChanged _ ->
+                require(request instanceof Request.ChangeSignature, "signature changed", request);
             case Answer.MovedToPackage _ ->
                 require(request instanceof Request.MoveToPackage, "moved to a package", request);
             case Answer.Inlined _ -> require(request instanceof Request.Inline, "inlined", request);
@@ -178,6 +181,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -219,6 +224,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -258,6 +265,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             NOT_APPLICABLE,
                             NOT_CREATABLE ->
                         throw new IllegalArgumentException("A request to organize imports cannot get " + key);
@@ -298,6 +307,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -336,6 +347,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -373,6 +386,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -411,6 +426,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -449,6 +466,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -487,6 +506,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -524,10 +545,61 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_EXTRACTABLE,
                             NOT_INLINABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
                             NOT_CREATABLE -> throw new IllegalArgumentException("A move of a type cannot get " + key);
+                };
+            }
+        }
+
+        /** A new list of parameters for the method declared at a position. */
+        record ChangeSignature(Path file, Position position, List<SignatureParameter> parameters) implements Request {
+
+            public ChangeSignature {
+                Assert.notNull("file", file);
+                Assert.notNull("position", position);
+                Assert.field("parameters", parameters).notNull().noNullElement();
+                parameters = List.copyOf(parameters);
+            }
+
+            @Override
+            public ChangeSignature resolvedIn(Path root) {
+                return new ChangeSignature(resolve(root, file), position, parameters);
+            }
+
+            /**
+             * The details of a refusal for {@code SIGNATURE_NOT_CHANGEABLE} are what the server said, if it said
+             * something; those of one for {@code NO_SUCH_PARAMETER} are the name, then the parameters of the method.
+             */
+            @Override
+            public LanguageServerException refusal(LanguageServerErrorKey key, List<String> details) {
+                return switch (key) {
+                    case NOT_READY -> LanguageServerException.notReady();
+                    case REQUEST_FAILED -> requestFailed(details);
+                    case FILE_OUTSIDE_PROJECT -> LanguageServerException.fileOutsideProject(file);
+                    case FILE_MISSING -> LanguageServerException.fileMissing(file);
+                    case NOT_A_FILE -> LanguageServerException.notAFile(file);
+                    case SIGNATURE_NOT_CHANGEABLE ->
+                        LanguageServerException.signatureNotChangeable(
+                                file, position, details.isEmpty() ? null : details.getFirst());
+                    case NO_SUCH_PARAMETER ->
+                        LanguageServerException.noSuchParameter(
+                                file, position, details.getFirst(), details.subList(1, details.size()));
+                    case EMPTY_PACKAGE,
+                            NO_SUCH_SYMBOL,
+                            INVALID_NAME,
+                            NOT_EXTRACTABLE,
+                            NOT_INLINABLE,
+                            NOT_MOVABLE,
+                            NOT_MOVABLE_TO_PACKAGE,
+                            AMBIGUOUS_IMPORTS,
+                            UNRESOLVED_IMPORTS,
+                            NOT_APPLICABLE,
+                            NOT_CREATABLE ->
+                        throw new IllegalArgumentException("A change of signature cannot get " + key);
                 };
             }
         }
@@ -576,6 +648,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_EXTRACTABLE,
                             NOT_INLINABLE,
                             NOT_MOVABLE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -625,6 +699,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_EXTRACTABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_APPLICABLE,
@@ -661,6 +737,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             NOT_APPLICABLE,
                             NOT_CREATABLE,
                             AMBIGUOUS_IMPORTS,
@@ -699,6 +777,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_CREATABLE ->
@@ -737,6 +817,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS,
                             NOT_CREATABLE ->
@@ -775,6 +857,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS ->
                         throw new IllegalArgumentException("A creation of a type cannot get " + key);
@@ -811,6 +895,8 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
                             NOT_INLINABLE,
                             NOT_MOVABLE,
                             NOT_MOVABLE_TO_PACKAGE,
+                            SIGNATURE_NOT_CHANGEABLE,
+                            NO_SUCH_PARAMETER,
                             AMBIGUOUS_IMPORTS,
                             UNRESOLVED_IMPORTS ->
                         throw new IllegalArgumentException("A creation of a package-info cannot get " + key);
@@ -955,6 +1041,21 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
             @Override
             public Moved resolvedIn(Path root) {
                 return new Moved(Renamed.resolvedIn(root, changes));
+            }
+        }
+
+        /**
+         * The change set that gives a method its new list of parameters: the edits of the declarations and of the calls.
+         */
+        record SignatureChanged(ChangeSet changes) implements Changing {
+
+            public SignatureChanged {
+                Assert.notNull("changes", changes);
+            }
+
+            @Override
+            public SignatureChanged resolvedIn(Path root) {
+                return new SignatureChanged(Renamed.resolvedIn(root, changes));
             }
         }
 

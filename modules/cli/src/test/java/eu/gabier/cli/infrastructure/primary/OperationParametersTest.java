@@ -42,6 +42,7 @@ class OperationParametersTest {
             Map.entry("<cleanup>...", List.of("cleanUps")),
             Map.entry("<test-class>...", List.of("classes")),
             Map.entry("<package>", List.of("package")),
+            Map.entry("[<parameter>...]", List.of("parameters")),
             Map.entry("<title>", List.of("title")),
             Map.entry("<class|interface|record|enum|package>", List.of("kind")));
 

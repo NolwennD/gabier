@@ -39,6 +39,7 @@ class MalformedPositionTest extends CliTest {
                 new Case(List.of("extract-constant", "A.java", "3", "3:9", "NAME"), "3"),
                 new Case(List.of("extract-field", "A.java", "3", "3:9", "name"), "3"),
                 new Case(List.of("move-type-to-file", "A.java", "0:4"), "0:4"),
+                new Case(List.of("change-signature", "A.java", "4", "unit"), "4"),
                 new Case(List.of("inline", "A.java", "3:four"), "3:four"),
                 new Case(List.of("references", "A.java", "3"), "3"),
                 new Case(List.of("actions", "A.java", "3", "3:9"), "3"),

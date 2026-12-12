@@ -152,6 +152,7 @@ public final class OperationRunner {
                     "extract-constant",
                     "extract-field",
                     "move-type-to-file",
+                    "change-signature",
                     "move",
                     "inline",
                     "create",

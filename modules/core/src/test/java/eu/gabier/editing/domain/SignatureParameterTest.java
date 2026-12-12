@@ -1,0 +1,65 @@
+package eu.gabier.editing.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+
+import eu.gabier.shared.error.domain.ErrorStatus;
+import eu.gabier.shared.error.domain.MissingMandatoryValueException;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class SignatureParameterTest {
+
+    @Test
+    void aNameAloneIsAParameterThatIsKept() {
+        assertThat(SignatureParameter.of("quantity")).isEqualTo(new SignatureParameter.Kept("quantity"));
+    }
+
+    @Test
+    void aTypeANameAndAValueAreAParameterThatIsAdded() {
+        assertThat(SignatureParameter.of("int discount=0"))
+                .isEqualTo(new SignatureParameter.Added("int", "discount", "0"));
+    }
+
+    @Test
+    void theTypeMayHoldSpacesAndTheValueSpacesAndEqualSigns() {
+        assertThat(SignatureParameter.of("java.util.Map<String, int[]> sizes=java.util.Map.of(\"a = b\", new int[0])"))
+                .isEqualTo(new SignatureParameter.Added(
+                        "java.util.Map<String, int[]>", "sizes", "java.util.Map.of(\"a = b\", new int[0])"));
+        assertThat(SignatureParameter.of("boolean same=1 == 1"))
+                .isEqualTo(new SignatureParameter.Added("boolean", "same", "1 == 1"));
+        assertThat(SignatureParameter.of("  String...   names = \"x\" "))
+                .isEqualTo(new SignatureParameter.Added("String...", "names", "\"x\""));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " ", "int limit", "limit=1", "int limit=", "int limit= ", "=1", " = ", "two words"})
+    void refusesAWordThatIsNeither(String text) {
+        assertThatExceptionOfType(EditingException.class)
+                .isThrownBy(() -> SignatureParameter.of(text))
+                .satisfies(refused -> {
+                    assertThat(refused.key()).isEqualTo(EditingErrorKey.NOT_A_PARAMETER);
+                    assertThat(refused.status()).isEqualTo(ErrorStatus.BAD_REQUEST);
+                    assertThat(refused.parameters()).isEqualTo(Map.of("parameter", text));
+                    assertThat(refused.getMessage())
+                            .isEqualTo("\"" + text + "\" is not a parameter: write the name of a parameter to keep,"
+                                    + " or \"<type> <name>=<value>\" for a parameter to add, the value being what the"
+                                    + " calls get");
+                });
+    }
+
+    @Test
+    void rejectsMissingValues() {
+        assertThatExceptionOfType(MissingMandatoryValueException.class).isThrownBy(() -> SignatureParameter.of(null));
+        assertThatExceptionOfType(MissingMandatoryValueException.class)
+                .isThrownBy(() -> new SignatureParameter.Kept(" "));
+        assertThatExceptionOfType(MissingMandatoryValueException.class)
+                .isThrownBy(() -> new SignatureParameter.Added(" ", "name", "1"));
+        assertThatExceptionOfType(MissingMandatoryValueException.class)
+                .isThrownBy(() -> new SignatureParameter.Added("int", " ", "1"));
+        assertThatExceptionOfType(MissingMandatoryValueException.class)
+                .isThrownBy(() -> new SignatureParameter.Added("int", "name", " "));
+    }
+}

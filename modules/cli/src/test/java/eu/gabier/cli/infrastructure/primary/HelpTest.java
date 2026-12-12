@@ -25,6 +25,7 @@ class HelpTest extends CliTest {
             "extract-constant",
             "extract-field",
             "move-type-to-file",
+            "change-signature",
             "move",
             "inline",
             "create",
@@ -213,7 +214,7 @@ class HelpTest extends CliTest {
         assertThat(err()).startsWith("""
             Usage error: Unknown command; the commands are diagnostics, rename, organize-imports,\
              cleanup, extract-variable, extract-method, extract-constant, extract-field,\
-             move-type-to-file, move, inline, create, references, actions, apply-action, affected-tests, test, start, status, stop, mcp, init-agent,\
+             move-type-to-file, change-signature, move, inline, create, references, actions, apply-action, affected-tests, test, start, status, stop, mcp, init-agent,\
              help\
              (usage-error; command=frobnicate)\
             """ + System.lineSeparator() + FOR_A_TASK + System.lineSeparator());

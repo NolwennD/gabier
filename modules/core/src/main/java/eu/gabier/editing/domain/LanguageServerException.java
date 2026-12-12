@@ -167,7 +167,46 @@ public final class LanguageServerException extends GeneratorException {
                 .addParameter("title", title));
     }
 
-    /** The server does not accept the name for the symbol at the position. */
+    /**
+     * The server changes no signature at the position: it is not in the declaration of a method, or the server declines
+     * (a method that implements or overrides another, a list that leaves the method as it is, a type, a name or a value
+     * that Java does not take).
+     *
+     * @param reason what the server said, as it wrote it; null when it said nothing, which is what it does outside a
+     *     declaration
+     */
+    public static LanguageServerException signatureNotChangeable(
+            Path file, Position position, @Nullable String reason) {
+        var builder = positioned(LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE, file, position);
+        String why = "the position is not in the declaration of a method (its name, its parameters or its return type),"
+                + " or the language server gives no reason";
+        if (reason != null) {
+            why = "the language server says: " + reason;
+            builder.addParameter("reason", reason);
+        }
+
+        return new LanguageServerException(builder.message(
+                "The signature of the method at " + format(position) + " in " + file + " cannot be changed: " + why));
+    }
+
+    /**
+     * The new list of parameters keeps one that the method at the position does not have.
+     *
+     * @param parameters the names of the parameters the method has
+     */
+    public static LanguageServerException noSuchParameter(
+            Path file, Position position, String name, List<String> parameters) {
+        String has = parameters.isEmpty() ? "it has none" : "it has " + String.join(", ", parameters);
+
+        return new LanguageServerException(positioned(LanguageServerErrorKey.NO_SUCH_PARAMETER, file, position)
+                .message("The method at " + format(position) + " in " + file + " has no parameter named \"" + name
+                        + "\": " + has)
+                .addParameter("name", name)
+                .addParameter("parameters", String.join(", ", parameters)));
+    }
+
+    /**
+     * /** The server does not accept the name for the symbol at the position. */
     public static LanguageServerException invalidName(Path file, Position position, String name) {
         return new LanguageServerException(positioned(LanguageServerErrorKey.INVALID_NAME, file, position)
                 .message("\"" + name + "\" is not a valid name for the symbol at " + format(position) + " in " + file)

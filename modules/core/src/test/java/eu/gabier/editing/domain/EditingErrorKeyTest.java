@@ -19,6 +19,7 @@ class EditingErrorKeyTest {
                         "editing-no-such-code-action",
                         "editing-not-a-package-info",
                         "editing-not-a-package-name",
+                        "editing-not-a-parameter",
                         "editing-not-a-type-name",
                         "editing-overlapping-edits",
                         "editing-read-failed",

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import org.eclipse.lsp4j.ExecuteCommandParams;
 import org.eclipse.lsp4j.MessageParams;
+import org.eclipse.lsp4j.MessageType;
 import org.eclipse.lsp4j.PublishDiagnosticsParams;
 import org.eclipse.lsp4j.Registration;
 import org.eclipse.lsp4j.RegistrationParams;
@@ -25,6 +26,7 @@ class JdtlsClientTest {
     private final List<Registration> registered = new ArrayList<>();
     private final List<Unregistration> unregistered = new ArrayList<>();
     private final ImportChoices choices = new ImportChoices();
+    private final ShownErrors errors = new ShownErrors();
     private final List<String> statuses = new ArrayList<>();
     private final JdtlsClient client = new JdtlsClient(
             log::add,
@@ -32,7 +34,8 @@ class JdtlsClientTest {
             published::add,
             registered::add,
             unregistered::add,
-            choices);
+            choices,
+            errors);
 
     @Test
     void handsEachRegistrationOfJdtlsOverAndAnswersIt() {
@@ -158,6 +161,18 @@ class JdtlsClientTest {
         assertThat(choices.offered())
                 .containsExactly("java.sql.Date", "java.util.Date", "java.awt.List", "java.util.List");
         assertThat(answer).isCompletedWithValue(List.of());
+    }
+
+    @Test
+    void keepsTheLastErrorJdtlsShowsTheUserAndNotItsOtherMessages() {
+        client.showMessage(new MessageParams(MessageType.Error, "first"));
+        client.showMessage(new MessageParams(MessageType.Error, "Duplicate parameter name: 'a'."));
+        client.showMessage(new MessageParams(MessageType.Warning, "a warning"));
+        client.showMessage(new MessageParams(MessageType.Info, "an information"));
+
+        assertThat(errors.last()).contains("Duplicate parameter name: 'a'.");
+        errors.clear();
+        assertThat(errors.last()).isEmpty();
     }
 
     @Test
