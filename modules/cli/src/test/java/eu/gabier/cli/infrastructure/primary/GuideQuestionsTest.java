@@ -108,6 +108,12 @@ class GuideQuestionsTest {
                         "change the type of a method parameter",
                         "Parameters, their types or the return type of a method to change"),
                 question("change a return type", "Parameters, their types or the return type of a method to change"),
+                question(
+                        "add an argument to every call",
+                        "Parameters, their types or the return type of a method to change"),
+                question(
+                        "new argument in every call",
+                        "Parameters, their types or the return type of a method to change"),
                 question("find where it is used", "Where a symbol is used"),
                 question("see the errors of this file", "The errors of a file, without a build"),
                 question("create a file for a new class", "A new file for a new type"),

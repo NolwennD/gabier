@@ -969,7 +969,7 @@ imports it cannot resolve loses them: run `gabier diagnostics <file>` first. To 
 
 ### Parameters, their types or the return type of a method to change
 
-Words: change signature, change the return type, change the type of a parameter, add, remove or reorder parameters
+Words: change signature, change return type, type of a parameter, add or remove parameters, new argument in every call
 
 Ask: `gabier change-signature --dry-run <file> <line>:<column> <parameter>...` with the position on the declaration of
 the method and the whole new list, one word per parameter: its name to keep it, `"<type> <name>"` to give it another
