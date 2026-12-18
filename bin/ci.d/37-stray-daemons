@@ -1,0 +1,184 @@
+#!/usr/bin/env -S java --source 25
+
+import java.io.IOException;
+import java.net.StandardProtocolFamily;
+import java.net.UnixDomainSocketAddress;
+import java.nio.channels.ServerSocketChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Stage {@code stray-daemons} of the local CI (see {@code bin/ci}): {@code scripts/stop-stray-daemons.sh} stops the
+ * daemons of the worktrees that are gone and no other. It runs the real script on temporary git repositories, with a
+ * {@code gabier} of its own on the {@code PATH} that answers for a socket the project written next to it and notes the
+ * daemons it is asked to stop: no real daemon is asked anything. Needs {@code git} and {@code jq}.
+ */
+public final class StrayDaemons {
+
+    private static final String SCRIPT = "scripts/stop-stray-daemons.sh";
+
+    private static final String FAKE_GABIER = """
+            #!/bin/sh
+            case "$*" in
+              "--json status") printf '{"project":"%s"}\\n' "$(cat "$GABIER_SOCKET.project")" ;;
+              stop) echo "${GABIER_SOCKET##*/}" >> "$STOPPED" ;;
+            esac
+            """;
+
+    public static void main(String[] args) throws Exception {
+        String skip = reachedBy(SCRIPT, "bin/ci.d/37-stray-daemons")
+                ? null
+                : "no changed file reaches the cleanup of the daemons (bin/ci --all forces it)";
+        if (args.length > 0 && args[0].equals("--describe")) {
+            System.out.println("stray daemons: the cleanup stops the daemons of the worktrees that are gone, and no other");
+            if (skip != null) {
+                System.out.println("skip: " + skip);
+            }
+            return;
+        }
+        if (skip != null) {
+            System.out.println("skip: " + skip);
+            System.exit(77);
+        }
+        // Short on purpose: the path of a Unix socket has about a hundred characters at most.
+        Path root = Files.createTempDirectory(Path.of("/tmp"), "gsd").toRealPath();
+        List<String> problems;
+        // System.exit skips a finally block: the folder is deleted before the status is given.
+        try {
+            problems = check(root);
+        } finally {
+            deleteTree(root);
+        }
+        if (problems.isEmpty()) {
+            System.out.println("ok: stray daemons");
+            System.exit(0);
+        }
+        System.out.println("FAILED: stray daemons");
+        problems.forEach(problem -> System.out.println("- " + problem));
+        System.exit(1);
+    }
+
+    /** True when a changed file starts with one of the prefixes, or when the changed files are unknown. */
+    private static boolean reachedBy(String... prefixes) {
+        String changed = System.getenv("GABIER_CI_CHANGED");
+        if (changed == null) {
+            return true;
+        }
+        return changed.lines().anyMatch(path -> Arrays.stream(prefixes).anyMatch(path::startsWith));
+    }
+
+    private static List<String> check(Path root) throws Exception {
+        Path repository = Files.createDirectory(root.resolve("other"));
+        git(repository, "init", "-q");
+        git(repository, "commit", "-q", "--allow-empty", "-m", "start");
+
+        Path live = worktree(repository, "live");
+        Path locked = worktree(repository, "locked");
+        git(repository, "worktree", "lock", locked.toString());
+        Path gone = repository.resolve(".claude/worktrees/gone");
+        Path leftOver = Files.createDirectories(repository.resolve(".claude/worktrees/left-over"));
+        Path forgotten = worktree(repository, "forgotten");
+        deleteTree(repository.resolve(".git/worktrees/forgotten"));
+        Path third = Files.createDirectory(root.resolve("third"));
+        git(third, "init", "-q");
+        git(third, "commit", "-q", "--allow-empty", "-m", "start");
+        Path guest = repository.resolve(".claude/worktrees/guest");
+        git(third, "worktree", "add", "-q", "--detach", guest.toString());
+        Path noRepository = Files.createDirectories(root.resolve("plain/.claude/worktrees/unknown"));
+
+        Map<String, Path> projects = new LinkedHashMap<>();
+        projects.put("main.sock", repository);
+        projects.put("live.sock", live);
+        projects.put("locked.sock", locked);
+        projects.put("gone.sock", gone);
+        projects.put("left-over.sock", leftOver);
+        projects.put("forgotten.sock", forgotten);
+        projects.put("guest.sock", guest);
+        projects.put("no-repository.sock", noRepository);
+
+        Path sockets = Files.createDirectories(root.resolve("run/gabier"));
+        for (var project : projects.entrySet()) {
+            Path socket = sockets.resolve(project.getKey());
+            // Closing the channel leaves the file of the socket, which is what the script looks for.
+            try (var channel = ServerSocketChannel.open(StandardProtocolFamily.UNIX)) {
+                channel.bind(UnixDomainSocketAddress.of(socket));
+            }
+            Files.writeString(Path.of(socket + ".project"), project.getValue().toString());
+        }
+
+        Path bin = Files.createDirectory(root.resolve("bin"));
+        Path gabier = Files.writeString(bin.resolve("gabier"), FAKE_GABIER);
+        gabier.toFile().setExecutable(true);
+        Path stopped = Files.createFile(root.resolve("stopped"));
+
+        var builder = new ProcessBuilder("sh", SCRIPT).inheritIO();
+        isolateGit(builder.environment());
+        builder.environment().put("PATH", bin + ":" + System.getenv("PATH"));
+        builder.environment().put("XDG_RUNTIME_DIR", root.resolve("run").toString());
+        builder.environment().put("STOPPED", stopped.toString());
+        int status = builder.start().waitFor();
+
+        List<String> problems = new ArrayList<>();
+        if (status != 0) {
+            problems.add("the script exits " + status);
+        }
+        List<String> asked = Files.readAllLines(stopped, StandardCharsets.UTF_8);
+        expect(problems, asked, false, "main.sock", "the main checkout of another repository");
+        expect(problems, asked, false, "live.sock", "a worktree of another repository");
+        expect(problems, asked, false, "locked.sock", "a locked worktree of another repository");
+        expect(problems, asked, true, "gone.sock", "a worktree whose folder is gone");
+        expect(problems, asked, true, "left-over.sock", "a folder left in .claude/worktrees that is no worktree");
+        expect(problems, asked, true, "forgotten.sock", "a worktree that its repository no longer knows");
+        expect(problems, asked, false, "guest.sock", "a worktree kept inside another repository");
+        expect(problems, asked, false, "no-repository.sock", "a folder with no repository to ask");
+
+        return problems;
+    }
+
+    private static void expect(List<String> problems, List<String> asked, boolean stop, String socket, String what) {
+        if (asked.contains(socket) != stop) {
+            problems.add("the daemon of " + what + (stop ? " is left running" : " is stopped"));
+        }
+    }
+
+    private static Path worktree(Path repository, String name) throws Exception {
+        Path folder = repository.resolve(".claude/worktrees/" + name);
+        git(repository, "worktree", "add", "-q", "--detach", folder.toString());
+
+        return folder;
+    }
+
+    private static void git(Path repository, String... arguments) throws Exception {
+        List<String> command = new ArrayList<>(List.of(
+                "git", "-c", "user.name=ci", "-c", "user.email=ci@localhost", "-c", "commit.gpgsign=false"));
+        command.addAll(List.of(arguments));
+        var builder = new ProcessBuilder(command).directory(repository.toFile()).inheritIO();
+        isolateGit(builder.environment());
+        int status = builder.start().waitFor();
+        if (status != 0) {
+            throw new IllegalStateException("git " + String.join(" ", arguments) + " exits " + status);
+        }
+    }
+
+    /** The git of the check reads neither the configuration of the machine nor the repository of a caller. */
+    private static void isolateGit(Map<String, String> environment) {
+        environment.keySet().removeIf(name -> name.startsWith("GIT_"));
+        environment.put("GIT_CONFIG_GLOBAL", "/dev/null");
+        environment.put("GIT_CONFIG_NOSYSTEM", "1");
+    }
+
+    private static void deleteTree(Path root) throws IOException {
+        try (var files = Files.walk(root)) {
+            for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
+                Files.delete(file);
+            }
+        }
+    }
+}
