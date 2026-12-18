@@ -1002,6 +1002,34 @@ longer compiles (a removed parameter that is still used, a method reference, a v
 so run `gabier diagnostics` on every file of the project afterwards. A parameter keeps its name: `gabier rename` gives
 it another one. See `gabier help change-signature`.
 
+### A field that needs another type
+
+Words: change the type of a field, change a field type, declared type of a field, retype a field
+
+By hand: write the new type in the declaration of the field, then run `gabier diagnostics` on every file of the
+project: gabier has no command for it. Where a value no longer fits the field, `gabier actions` on that value offers
+`Change type of '<field>' to '<type>'`, which `gabier apply-action` applies.
+
+Before (the error is on `more`):
+
+```java
+private int quantity;
+
+void add(long more) {
+    quantity = more;
+}
+```
+
+After `gabier apply-action src/main/java/demo/Order.java 7:20 7:24 "Change type of 'quantity' to 'long'"`:
+
+```java
+private long quantity;
+```
+
+Limits: the title is offered on a type mismatch only, not on the declaration of the field. It changes the declaration:
+the getters and the other uses that no longer fit are yours to fix. `change-signature` changes the types of a method
+only.
+
 ### A method or a static member that belongs in another class
 
 Words: move methods to a new class, move a method to another class, move a static method or a constant, split a class

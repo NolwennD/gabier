@@ -114,6 +114,9 @@ class GuideQuestionsTest {
                 question(
                         "new argument in every call",
                         "Parameters, their types or the return type of a method to change"),
+                question("change the type of a field", "A field that needs another type"),
+                question("change a field type", "A field that needs another type"),
+                question("change the declared type of a field", "A field that needs another type"),
                 question("find where it is used", "Where a symbol is used"),
                 question("see the errors of this file", "The errors of a file, without a build"),
                 question("create a file for a new class", "A new file for a new type"),
