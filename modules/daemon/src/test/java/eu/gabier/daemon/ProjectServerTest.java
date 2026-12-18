@@ -11,6 +11,7 @@ import eu.gabier.editing.domain.Diagnostic;
 import eu.gabier.editing.domain.FileChange;
 import eu.gabier.editing.domain.LanguageServerErrorKey;
 import eu.gabier.editing.domain.LanguageServerException;
+import eu.gabier.editing.domain.NewSignature;
 import eu.gabier.editing.domain.OfferedAction;
 import eu.gabier.editing.domain.OfferedActions;
 import eu.gabier.editing.domain.PackageName;
@@ -232,7 +233,7 @@ class ProjectServerTest {
         }
 
         @Override
-        public ChangeSet changeSignature(Path file, Position position, List<SignatureParameter> parameters) {
+        public ChangeSet changeSignature(Path file, Position position, NewSignature signature) {
             return RENAMED;
         }
 
@@ -498,7 +499,8 @@ class ProjectServerTest {
 
         @Test
         void aChangeOfSignatureStartsItToo() {
-            assertThat(project.changeSignature(FILE, new Position(0, 0), List.of(new SignatureParameter.Kept("x"))))
+            assertThat(project.changeSignature(
+                            FILE, new Position(0, 0), new NewSignature(List.of(new SignatureParameter.Kept("x")))))
                     .isEqualTo(ScriptedServer.RENAMED);
 
             assertThat(starter.starts).hasValue(1);
@@ -597,7 +599,7 @@ class ProjectServerTest {
             project.extractField(FILE, new Range(new Position(0, 0), new Position(0, 1)), "x");
             project.extractMethod(FILE, new Range(new Position(0, 0), new Position(0, 1)), "x");
             project.moveTypeToFile(FILE, new Position(0, 0));
-            project.changeSignature(FILE, new Position(0, 0), List.of());
+            project.changeSignature(FILE, new Position(0, 0), new NewSignature(List.of()));
             project.moveStaticMember(FILE, new Position(0, 0), "a.B");
             project.moveInstanceMethod(FILE, new Position(0, 0), "b");
             project.moveToPackage(List.of(FILE), PackageName.of("demo"));

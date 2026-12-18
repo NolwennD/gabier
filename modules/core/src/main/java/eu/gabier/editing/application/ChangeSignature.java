@@ -5,14 +5,13 @@ import eu.gabier.editing.domain.ChangeReport;
 import eu.gabier.editing.domain.ChangeSet;
 import eu.gabier.editing.domain.FileStore;
 import eu.gabier.editing.domain.JavaLanguageServer;
+import eu.gabier.editing.domain.NewSignature;
 import eu.gabier.editing.domain.Position;
-import eu.gabier.editing.domain.SignatureParameter;
 import eu.gabier.shared.error.domain.Assert;
 import java.nio.file.Path;
-import java.util.List;
 
 /**
- * Gives a method a new list of parameters: asks the language server what that changes, and applies the answer to the
+ * Gives a method a new signature: asks the language server what that changes, and applies the answer to the
  * project all or nothing, or only reports it. Whatever refuses, nothing has been written: the server (not ready, file
  * outside the project, no such parameter, a signature it cannot change), or the application of the change set.
  */
@@ -30,16 +29,16 @@ public final class ChangeSignature {
     }
 
     /**
-     * Gives the method declared at the position the parameters of the list, and writes the files.
+     * Gives the method declared at the position the new signature, and writes the files.
      *
      * @param position in the declaration of the method (see {@code Position}: 0-based line and column)
-     * @param parameters the whole new list of parameters, in its order
+     * @param signature the whole new list of parameters, in its order, and the return type if it changes
      * @return what was done
      * @throws eu.gabier.editing.domain.LanguageServerException if the server declines
      * @throws eu.gabier.editing.domain.EditingException if the change set of the server cannot be applied
      */
-    public ChangeReport apply(Path file, Position position, List<SignatureParameter> parameters) {
-        return applier.apply(changes(file, position, parameters));
+    public ChangeReport apply(Path file, Position position, NewSignature signature) {
+        return applier.apply(changes(file, position, signature));
     }
 
     /**
@@ -49,15 +48,15 @@ public final class ChangeSignature {
      * @throws eu.gabier.editing.domain.LanguageServerException if the server declines
      * @throws eu.gabier.editing.domain.EditingException if the change set of the server cannot be applied
      */
-    public ChangeReport dryRun(Path file, Position position, List<SignatureParameter> parameters) {
-        return applier.dryRun(changes(file, position, parameters));
+    public ChangeReport dryRun(Path file, Position position, NewSignature signature) {
+        return applier.dryRun(changes(file, position, signature));
     }
 
-    private ChangeSet changes(Path file, Position position, List<SignatureParameter> parameters) {
+    private ChangeSet changes(Path file, Position position, NewSignature signature) {
         Assert.notNull("file", file);
         Assert.notNull("position", position);
-        Assert.field("parameters", parameters).notNull().noNullElement();
+        Assert.notNull("signature", signature);
 
-        return server.changeSignature(file, position, parameters);
+        return server.changeSignature(file, position, signature);
     }
 }

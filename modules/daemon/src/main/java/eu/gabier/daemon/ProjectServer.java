@@ -5,13 +5,13 @@ import eu.gabier.editing.domain.CleanUp;
 import eu.gabier.editing.domain.DiagnosedFile;
 import eu.gabier.editing.domain.Diagnostic;
 import eu.gabier.editing.domain.LanguageServerException;
+import eu.gabier.editing.domain.NewSignature;
 import eu.gabier.editing.domain.OfferedAction;
 import eu.gabier.editing.domain.OfferedActions;
 import eu.gabier.editing.domain.PackageName;
 import eu.gabier.editing.domain.Position;
 import eu.gabier.editing.domain.Range;
 import eu.gabier.editing.domain.ReferenceLocations;
-import eu.gabier.editing.domain.SignatureParameter;
 import eu.gabier.editing.domain.TypeKind;
 import eu.gabier.protocol.JdtlsProgress;
 import eu.gabier.protocol.JdtlsState;
@@ -217,8 +217,8 @@ final class ProjectServer implements ServedProject {
     }
 
     @Override
-    public ChangeSet changeSignature(Path file, Position position, List<SignatureParameter> parameters) {
-        return ready().changeSignature(file, position, parameters);
+    public ChangeSet changeSignature(Path file, Position position, NewSignature signature) {
+        return ready().changeSignature(file, position, signature);
     }
 
     @Override

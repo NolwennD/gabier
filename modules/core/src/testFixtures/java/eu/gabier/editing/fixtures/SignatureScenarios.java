@@ -5,9 +5,11 @@ import static eu.gabier.editing.fixtures.Scenarios.replace;
 
 import eu.gabier.editing.domain.ChangeSet;
 import eu.gabier.editing.domain.LanguageServerErrorKey;
+import eu.gabier.editing.domain.NewSignature;
 import eu.gabier.editing.domain.Position;
 import eu.gabier.editing.domain.SignatureParameter.Added;
 import eu.gabier.editing.domain.SignatureParameter.Kept;
+import eu.gabier.editing.domain.SignatureParameter.Retyped;
 import eu.gabier.editing.fixtures.Scenario.Answer;
 import eu.gabier.editing.fixtures.Scenario.Request;
 import java.nio.file.Path;
@@ -19,19 +21,25 @@ import java.util.Map;
  * {@link Scenarios} for their size: they are part of its catalogue ({@link Scenarios#all()}) and are replayed like the
  * others. The project is an interface {@code Pricing} with a method of three parameters, the last of which nothing
  * uses, an implementation, a class of another package that calls it twice, a class with a constructor that has a
- * Javadoc, a file with no type of its name and an annotation for types.
+ * Javadoc, a class with a method of variable arity and a method that a subclass overrides with a narrower return type,
+ * a file with no type of its name, an annotation for types and an interface whose method returns nothing and has a
+ * Javadoc.
  *
  * <ul>
  *   <li>jdtls is asked for the signature first ({@code java/getChangeSignatureInfo}, which gives the parameters and
  *       their places), then for the edit ({@code java/getRefactorEdit} with the command {@code changeSignature} and the
- *       whole new list). No setting and no client capability is needed.
+ *       new return type and the whole new list, each kept parameter at its old place with its type, new or not). No
+ *       setting and no client capability is needed.
  *   <li>It answers no signature for a position that is not in a declaration, and a message for a method that implements
  *       or overrides another; for a list it cannot take (the same as before, a name twice, a value that is not an
  *       expression) it answers no edit and shows its message ({@code window/showMessage}). The words of a scenario that
  *       has a reason are the fake's: the replay checks that jdtls gives one, not what it says.
  *   <li>jdtls writes the change whatever it breaks: a removed parameter that the body still uses, a signature that
- *       another method of the class has, a type that nothing imports, a method reference. Those cases have no scenario,
- *       as a replay compiles the project once the answer is applied; {@code gabier diagnostics} shows them.
+ *       another method of the class has, a type that nothing imports, a method reference, an argument, a {@code return}
+ *       or a use of the result that no longer fits a new type. Those cases have no scenario, as a replay compiles the
+ *       project once the answer is applied; {@code gabier diagnostics} shows them.
+ *   <li>The methods that override take the new return type, one that had a narrower one too. A constructor has no
+ *       return type: jdtls changes none, and writes a {@code @return} tag to complete in its Javadoc.
  * </ul>
  */
 public final class SignatureScenarios {
@@ -42,6 +50,8 @@ public final class SignatureScenarios {
     private static final Path MONEY = Path.of("src/main/java/demo/Money.java");
     private static final Path ODD = Path.of("src/main/java/demo/Odd.java");
     private static final Path SIZE = Path.of("src/main/java/demo/Size.java");
+    private static final Path TILL = Path.of("src/main/java/demo/Till.java");
+    private static final Path BELL = Path.of("src/main/java/demo/Bell.java");
     private static final Path ELSEWHERE = Path.of("../outside/Elsewhere.java");
 
     private static final Map<Path, String> PROJECT =
@@ -110,6 +120,32 @@ public final class SignatureScenarios {
                 @Target(ElementType.TYPE_USE)
                 public @interface Size {
                     int max();
+                }
+                """, TILL, """
+                package demo;
+
+                public class Till {
+                    public Number open(int drawer) {
+                        return drawer;
+                    }
+
+                    public void stock(String... items) {}
+
+                    static class Locked extends Till {
+                        @Override
+                        public Integer open(int drawer) {
+                            return 0;
+                        }
+                    }
+                }
+                """, BELL, """
+                package demo;
+
+                public interface Bell {
+                    /**
+                     * Rings.
+                     */
+                    void ring(int times);
                 }
                 """);
 
@@ -307,6 +343,167 @@ public final class SignatureScenarios {
                     PRICING, new Position(3, 8), List.of(new Kept("quantity"), new Kept("unit"), new Kept("currency"))),
             new Answer.Refused(LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE, List.of("nothing would change")));
 
+    /** The return type and the type of a kept parameter at once: the calls keep their arguments. */
+    public static final Scenario CHANGE_THE_RETURN_TYPE_AND_THE_TYPE_OF_A_PARAMETER = new Scenario(
+            "change-the-return-type-and-the-type-of-a-parameter",
+            PROJECT,
+            new Request.ChangeSignature(
+                    PRICING,
+                    new Position(3, 8),
+                    new NewSignature(
+                            "Integer",
+                            List.of(new Kept("quantity"), new Kept("unit"), new Retyped("CharSequence", "currency")))),
+            new Answer.SignatureChanged(new ChangeSet(List.of(
+                    edits(
+                            PRICING,
+                            replace(3, 4, 3, 7, "Integer"),
+                            replace(3, 14, 3, 53, "int quantity, int unit, CharSequence currency")),
+                    edits(
+                            FLAT,
+                            replace(4, 11, 4, 14, "Integer"),
+                            replace(4, 21, 4, 60, "int quantity, int unit, CharSequence currency"))))));
+
+    /** The type of a kept parameter, written with its package: the declarations import it. */
+    public static final Scenario CHANGE_THE_TYPE_OF_A_PARAMETER_TO_ONE_TO_IMPORT = new Scenario(
+            "change-the-type-of-a-parameter-to-one-to-import",
+            PROJECT,
+            new Request.ChangeSignature(
+                    PRICING,
+                    new Position(3, 8),
+                    List.of(new Kept("quantity"), new Kept("unit"), new Retyped("java.io.Serializable", "currency"))),
+            new Answer.SignatureChanged(new ChangeSet(List.of(
+                    edits(
+                            PRICING,
+                            replace(2, 0, 2, 0, "import java.io.Serializable;\n\n"),
+                            replace(3, 14, 3, 53, "int quantity, int unit, Serializable currency")),
+                    edits(
+                            FLAT,
+                            replace(2, 0, 2, 0, "import java.io.Serializable;\n\n"),
+                            replace(4, 21, 4, 60, "int quantity, int unit, Serializable currency"))))));
+
+    /**
+     * The return type alone, one to import: the override of a subclass takes it too, although it had a narrower one.
+     */
+    public static final Scenario CHANGE_THE_RETURN_TYPE_OF_AN_OVERRIDDEN_METHOD = new Scenario(
+            "change-the-return-type-of-an-overridden-method",
+            PROJECT,
+            new Request.ChangeSignature(
+                    TILL, new Position(3, 18), new NewSignature("java.io.Serializable", List.of(new Kept("drawer")))),
+            new Answer.SignatureChanged(new ChangeSet(List.of(edits(
+                    TILL,
+                    replace(2, 0, 2, 0, "import java.io.Serializable;\n\n"),
+                    replace(3, 11, 3, 17, "Serializable"),
+                    replace(11, 15, 11, 22, "Serializable"))))));
+
+    /** A new return type, a new type, an addition and another order at once. */
+    public static final Scenario CHANGE_TYPES_AND_ADD_AND_REORDER_PARAMETERS = new Scenario(
+            "change-types-and-add-and-reorder-parameters",
+            PROJECT,
+            new Request.ChangeSignature(
+                    PRICING,
+                    new Position(3, 8),
+                    new NewSignature(
+                            "Integer",
+                            List.of(
+                                    new Added("int", "discount", "0"),
+                                    new Retyped("CharSequence", "currency"),
+                                    new Kept("unit"),
+                                    new Kept("quantity")))),
+            new Answer.SignatureChanged(new ChangeSet(List.of(
+                    edits(
+                            PRICING,
+                            replace(3, 4, 3, 7, "Integer"),
+                            replace(3, 14, 3, 53, "int discount, CharSequence currency, int unit, int quantity")),
+                    edits(
+                            FLAT,
+                            replace(4, 11, 4, 14, "Integer"),
+                            replace(4, 21, 4, 60, "int discount, CharSequence currency, int unit, int quantity")),
+                    edits(
+                            CHECKOUT,
+                            replace(6, 29, 6, 41, "0, \"EUR\", 30, 2"),
+                            replace(6, 59, 6, 70, "0, \"CHF\", 5, 1"))))));
+
+    /** A new type for a parameter while another one is removed. */
+    public static final Scenario CHANGE_A_TYPE_AND_REMOVE_A_PARAMETER = new Scenario(
+            "change-a-type-and-remove-a-parameter",
+            PROJECT,
+            new Request.ChangeSignature(
+                    PRICING, new Position(3, 8), List.of(new Retyped("Integer", "quantity"), new Kept("unit"))),
+            new Answer.SignatureChanged(new ChangeSet(List.of(
+                    edits(PRICING, replace(3, 14, 3, 53, "Integer quantity, int unit")),
+                    edits(FLAT, replace(4, 21, 4, 60, "Integer quantity, int unit")),
+                    edits(CHECKOUT, replace(6, 29, 6, 41, "2, 30"), replace(6, 59, 6, 70, "1, 5"))))));
+
+    /** A method that returned nothing and now returns a value: its Javadoc gets a return tag to complete. */
+    public static final Scenario CHANGE_A_VOID_METHOD_TO_RETURN_A_VALUE = new Scenario(
+            "change-a-void-method-to-return-a-value",
+            PROJECT,
+            new Request.ChangeSignature(BELL, new Position(6, 9), new NewSignature("int", List.of(new Kept("times")))),
+            new Answer.SignatureChanged(new ChangeSet(
+                    List.of(edits(BELL, replace(5, 0, 5, 0, "     * @return TODO\n"), replace(6, 4, 6, 8, "int"))))));
+
+    /** A constructor has no return type: jdtls changes none, and writes a line for it in the Javadoc. */
+    public static final Scenario CHANGE_THE_RETURN_TYPE_OF_A_CONSTRUCTOR = new Scenario(
+            "change-the-return-type-of-a-constructor",
+            PROJECT,
+            new Request.ChangeSignature(
+                    MONEY, new Position(10, 11), new NewSignature("int", List.of(new Kept("cents")))),
+            new Answer.SignatureChanged(
+                    new ChangeSet(List.of(edits(MONEY, replace(9, 0, 9, 0, "     * @return TODO\n"))))));
+
+    /** The return type the method has: jdtls refuses, as nothing would change. */
+    public static final Scenario CHANGE_THE_RETURN_TYPE_TO_THE_SAME = new Scenario(
+            "change-the-return-type-to-the-same-one",
+            PROJECT,
+            new Request.ChangeSignature(
+                    PRICING,
+                    new Position(3, 8),
+                    new NewSignature("int", List.of(new Kept("quantity"), new Kept("unit"), new Kept("currency")))),
+            new Answer.Refused(LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE, List.of("nothing would change")));
+
+    /** A type that no parameter can have. */
+    public static final Scenario CHANGE_THE_TYPE_OF_A_PARAMETER_TO_VOID = new Scenario(
+            "change-the-type-of-a-parameter-to-void",
+            PROJECT,
+            new Request.ChangeSignature(
+                    PRICING,
+                    new Position(3, 8),
+                    List.of(new Kept("quantity"), new Kept("unit"), new Retyped("void", "currency"))),
+            new Answer.Refused(
+                    LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE, List.of("the type is not a valid one")));
+
+    /** An annotation before the return type: jdtls refuses the type. */
+    public static final Scenario CHANGE_THE_RETURN_TYPE_TO_AN_ANNOTATED_ONE = new Scenario(
+            "change-the-return-type-to-an-annotated-one",
+            PROJECT,
+            new Request.ChangeSignature(
+                    PRICING,
+                    new Position(3, 8),
+                    new NewSignature(
+                            "@Deprecated int", List.of(new Kept("quantity"), new Kept("unit"), new Kept("currency")))),
+            new Answer.Refused(
+                    LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE, List.of("the type is not a valid one")));
+
+    /** An annotation inside a type argument of the return type: jdtls fails on the request. */
+    public static final Scenario CHANGE_THE_RETURN_TYPE_TO_AN_ANNOTATED_TYPE_ARGUMENT = new Scenario(
+            "change-the-return-type-to-an-annotated-type-argument",
+            PROJECT,
+            new Request.ChangeSignature(
+                    PRICING,
+                    new Position(3, 8),
+                    new NewSignature(
+                            "java.util.List<@Size(max=3) String>",
+                            List.of(new Kept("quantity"), new Kept("unit"), new Kept("currency")))),
+            new Answer.Refused(LanguageServerErrorKey.REQUEST_FAILED, List.of("-32603", "Internal error.")));
+
+    /** The last parameter keeps its variable arity: jdtls does not make an array of it. */
+    public static final Scenario CHANGE_A_VARARGS_PARAMETER_TO_AN_ARRAY = new Scenario(
+            "change-a-varargs-parameter-to-an-array",
+            PROJECT,
+            new Request.ChangeSignature(TILL, new Position(7, 16), List.of(new Retyped("String[]", "items"))),
+            new Answer.Refused(
+                    LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE, List.of("the ellipsis cannot be removed")));
+
     /** The project is still being imported: the server cannot say what a change does. */
     public static final Scenario CHANGE_SIGNATURE_WHILE_THE_SERVER_IMPORTS = new Scenario(
             "change-a-signature-while-the-server-imports",
@@ -339,6 +536,18 @@ public final class SignatureScenarios {
                 CHANGE_SIGNATURE_OF_AN_IMPLEMENTATION,
                 KEEP_A_PARAMETER_THE_METHOD_DOES_NOT_HAVE,
                 CHANGE_SIGNATURE_TO_THE_SAME,
+                CHANGE_THE_RETURN_TYPE_AND_THE_TYPE_OF_A_PARAMETER,
+                CHANGE_THE_TYPE_OF_A_PARAMETER_TO_ONE_TO_IMPORT,
+                CHANGE_THE_RETURN_TYPE_OF_AN_OVERRIDDEN_METHOD,
+                CHANGE_TYPES_AND_ADD_AND_REORDER_PARAMETERS,
+                CHANGE_A_TYPE_AND_REMOVE_A_PARAMETER,
+                CHANGE_A_VOID_METHOD_TO_RETURN_A_VALUE,
+                CHANGE_THE_RETURN_TYPE_OF_A_CONSTRUCTOR,
+                CHANGE_THE_RETURN_TYPE_TO_THE_SAME,
+                CHANGE_THE_TYPE_OF_A_PARAMETER_TO_VOID,
+                CHANGE_THE_RETURN_TYPE_TO_AN_ANNOTATED_ONE,
+                CHANGE_THE_RETURN_TYPE_TO_AN_ANNOTATED_TYPE_ARGUMENT,
+                CHANGE_A_VARARGS_PARAMETER_TO_AN_ARRAY,
                 CHANGE_SIGNATURE_WHILE_THE_SERVER_IMPORTS,
                 CHANGE_SIGNATURE_OUTSIDE_THE_PROJECT);
     }

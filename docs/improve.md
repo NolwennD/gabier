@@ -967,13 +967,14 @@ from 99 imports) for what they do not set. A type that jdtls cannot resolve cann
 imports it cannot resolve loses them: run `gabier diagnostics <file>` first. To import one type that is missing, see
 "A compiler error that jdtls has a fix for". See `gabier help organize-imports`.
 
-### Parameters to add, remove or reorder
+### Parameters, their types or the return type of a method to change
 
-Words: change signature, add a parameter, remove a parameter, reorder parameters of a method, new argument in every call
+Words: change signature, change the return type, change the type of a parameter, add, remove or reorder parameters
 
 Ask: `gabier change-signature --dry-run <file> <line>:<column> <parameter>...` with the position on the declaration of
-the method and the whole new list, one word per parameter: its name to keep it, `"<type> <name>=<value>"` to add one;
-then without `--dry-run`, and `gabier diagnostics`.
+the method and the whole new list, one word per parameter: its name to keep it, `"<type> <name>"` to give it another
+type, `"<type> <name>=<value>"` to add one; `--return-type=<type>` for another return type; then without `--dry-run`,
+and `gabier diagnostics`.
 
 Before (`Checkout.java` calls `pricing.price(2, 30)`):
 
@@ -987,12 +988,19 @@ After `gabier change-signature src/main/java/demo/Pricing.java 4:9 unit quantity
 int price(int unit, int quantity, int discount);
 ```
 
-and the call in `Checkout.java` is now `pricing.price(30, 2, 0)`: the implementations of the method follow too.
+and the call in `Checkout.java` is now `pricing.price(30, 2, 0)`: the implementations of the method follow too. From
+the method as it was, `--return-type=long` with the list `"long quantity" unit` gives:
+
+```java
+long price(long quantity, int unit);
+```
 
 Limits: the method is changed where it is first declared (one that implements or overrides another is refused). The
-change is written even when the code no longer compiles (a removed parameter that is still used, a method reference), so
-run `gabier diagnostics` on every file of the project afterwards. A parameter keeps its type and its name: `gabier
-rename` gives it another name. See `gabier help change-signature`.
+overrides take the new types, one that had a narrower return type too. A new type does not rewrite the arguments, the
+uses in the bodies, the `return` statements nor the uses of the result. The change is written even when the code no
+longer compiles (a removed parameter that is still used, a method reference, a value that no longer fits its new type),
+so run `gabier diagnostics` on every file of the project afterwards. A parameter keeps its name: `gabier rename` gives
+it another one. See `gabier help change-signature`.
 
 ### A method or a static member that belongs in another class
 

@@ -18,6 +18,7 @@ import eu.gabier.editing.application.OrganizeImports;
 import eu.gabier.editing.application.Rename;
 import eu.gabier.editing.application.RenameTarget;
 import eu.gabier.editing.domain.ChangeReport;
+import eu.gabier.editing.domain.NewSignature;
 import eu.gabier.editing.domain.PackageName;
 import eu.gabier.editing.domain.Position;
 import eu.gabier.editing.domain.Range;
@@ -44,6 +45,7 @@ final class ChangeRequest {
     static final String TIMEOUT = "timeout";
     static final String CLEAN_UPS = "cleanUps";
     static final String PARAMETERS = "parameters";
+    static final String RETURN_TYPE = "returnType";
     static final String NEW_NAME = "newName";
     static final String NAME = "name";
     static final String KIND = "kind";
@@ -200,14 +202,17 @@ final class ChangeRequest {
     }
 
     /**
-     * What giving the method at the position the new list of parameters does, written unless the request is a dry run.
-     * The list is one parameter to a line, an empty text being none.
+     * What giving the method at the position the new signature does, written unless the request is a dry run. The list
+     * is one parameter to a line, an empty text being none; an empty return type keeps the one of the method.
      */
     DaemonMethod.Outcome run(ChangeSignature change, Position position) {
         Path file = file();
+        String returnType = text(RETURN_TYPE).strip();
         List<SignatureParameter> list =
                 text(PARAMETERS).lines().map(SignatureParameter::of).toList();
-        ChangeReport report = dryRun() ? change.dryRun(file, position, list) : change.apply(file, position, list);
+        var signature = returnType.isEmpty() ? new NewSignature(list) : new NewSignature(returnType, list);
+        ChangeReport report =
+                dryRun() ? change.dryRun(file, position, signature) : change.apply(file, position, signature);
 
         return DaemonMethod.Outcome.of(changed(report).toJson());
     }

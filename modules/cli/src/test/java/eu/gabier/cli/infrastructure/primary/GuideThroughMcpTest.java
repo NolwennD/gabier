@@ -94,6 +94,16 @@ class GuideThroughMcpTest extends CliTest {
     }
 
     @Test
+    void writesTheReturnTypeOptionAsTheParameterOfTheTool() {
+        var theTool =
+                text(mcp(guideCall(1, "change the return type of a method")).getFirst());
+
+        assertThat(theTool)
+                .contains("`returnType=<type>` for another return type")
+                .contains("`change-signature dryRun=true <file> <line>:<column> <parameter>...`");
+    }
+
+    @Test
     void answersATaskTheGuideDoesNotKnowAsHelpForDoesWithNothingMatching() {
         run("help", "--for=how do I bake bread");
         var firstLine = out().lines().findFirst().orElseThrow();

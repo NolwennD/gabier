@@ -12,6 +12,7 @@ import eu.gabier.editing.domain.FileChange.RenameFile;
 import eu.gabier.editing.domain.LanguageServerErrorKey;
 import eu.gabier.editing.domain.LanguageServerException;
 import eu.gabier.editing.domain.Location;
+import eu.gabier.editing.domain.NewSignature;
 import eu.gabier.editing.domain.NotMovableReason;
 import eu.gabier.editing.domain.OfferedAction;
 import eu.gabier.editing.domain.OfferedActions;
@@ -580,19 +581,23 @@ public record Scenario(String name, Map<Path, String> files, Request request, An
             }
         }
 
-        /** A new list of parameters for the method declared at a position. */
-        record ChangeSignature(Path file, Position position, List<SignatureParameter> parameters) implements Request {
+        /** A new signature for the method declared at a position. */
+        record ChangeSignature(Path file, Position position, NewSignature signature) implements Request {
 
             public ChangeSignature {
                 Assert.notNull("file", file);
                 Assert.notNull("position", position);
-                Assert.field("parameters", parameters).notNull().noNullElement();
-                parameters = List.copyOf(parameters);
+                Assert.notNull("signature", signature);
+            }
+
+            /** A new list of parameters for a method that keeps its return type. */
+            public ChangeSignature(Path file, Position position, List<SignatureParameter> parameters) {
+                this(file, position, new NewSignature(parameters));
             }
 
             @Override
             public ChangeSignature resolvedIn(Path root) {
-                return new ChangeSignature(resolve(root, file), position, parameters);
+                return new ChangeSignature(resolve(root, file), position, signature);
             }
 
             /**

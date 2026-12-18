@@ -162,6 +162,32 @@ class CallingAToolTest extends CliTest {
     }
 
     @Test
+    void changeSignatureTakesAReturnTypeAndSendsTheSameRequestAsTheCommandLine() throws IOException {
+        try (var daemon = daemonAnswering(MODIFIED.toJson())) {
+            assertThat(runWithSocket(
+                            "change-signature",
+                            "--return-type=long",
+                            "/project/Pricing.java",
+                            "4:9",
+                            "unit",
+                            "long quantity"))
+                    .isZero();
+            var printed = printed(out());
+
+            var result = result(mcp(call("change-signature", """
+                {"file":"/project/Pricing.java","line":4,"column":9,"returnType":"long",\
+                "parameters":["unit","long quantity"],"dryRun":false}\
+                """)).getFirst());
+
+            assertThat(text(result)).isEqualTo(printed);
+            assertThat(daemon.requests()).hasSize(2);
+            assertThat(daemon.requests().get(1))
+                    .isEqualTo(daemon.requests().get(0))
+                    .contains("\"returnType\":\"long\"", "\"parameters\":\"unit\\nlong quantity\"");
+        }
+    }
+
+    @Test
     void moveTakesItsFilesAsAnArrayAndSendsTheSameRequestAsTheCommandLine() throws IOException {
         try (var daemon = daemonAnswering(MODIFIED.toJson())) {
             assertThat(runWithSocket("move", "/project/Invoice.java", "/project/Payment.java", "demo.billing"))

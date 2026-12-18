@@ -86,10 +86,28 @@ class GuideQuestionsTest {
                 question(
                         "move a constant to another class",
                         "A method or a static member that belongs in another class"),
-                question("add a parameter to a method", "Parameters to add, remove or reorder"),
-                question("change the signature of a method", "Parameters to add, remove or reorder"),
-                question("remove a parameter from a method", "Parameters to add, remove or reorder"),
-                question("reorder the parameters of a method", "Parameters to add, remove or reorder"),
+                question(
+                        "add a parameter to a method",
+                        "Parameters, their types or the return type of a method to change"),
+                question(
+                        "change the signature of a method",
+                        "Parameters, their types or the return type of a method to change"),
+                question(
+                        "remove a parameter from a method",
+                        "Parameters, their types or the return type of a method to change"),
+                question(
+                        "reorder the parameters of a method",
+                        "Parameters, their types or the return type of a method to change"),
+                question(
+                        "change the return type of a method",
+                        "Parameters, their types or the return type of a method to change"),
+                question(
+                        "change the type of a parameter",
+                        "Parameters, their types or the return type of a method to change"),
+                question(
+                        "change the type of a method parameter",
+                        "Parameters, their types or the return type of a method to change"),
+                question("change a return type", "Parameters, their types or the return type of a method to change"),
                 question("find where it is used", "Where a symbol is used"),
                 question("see the errors of this file", "The errors of a file, without a build"),
                 question("create a file for a new class", "A new file for a new type"),

@@ -68,7 +68,7 @@ environment the projects are bound to (`environment`, `home` the folder of its J
 | `extract-constant`       | `file`, `startLine`, `startColumn`, `endLine`, `endColumn`, `name`, `dryRun`  | extract-constant         |
 | `extract-field`          | `file`, `startLine`, `startColumn`, `endLine`, `endColumn`, `name`, `dryRun`  | extract-field            |
 | `move-type-to-file`      | `file`, `line`, `column`, `dryRun`                                            | move-type-to-file        |
-| `change-signature`       | `file`, `line`, `column`, `parameters` (one per line), `dryRun`               | change-signature         |
+| `change-signature`       | `file`, `line`, `column`, `returnType`, `parameters` (one per line), `dryRun` | change-signature         |
 | `move`                   | `files` (absolute paths, one per line), `package`, `dryRun`                   | [move](commands/move.md) |
 | `move-static-member`     | `file`, `line`, `column`, `type`, `dryRun`                                    | move-static-member       |
 | `move-instance-method`   | `file`, `line`, `column`, `target`, `dryRun`                                  | move-instance-method     |

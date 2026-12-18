@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
  * an option ({@code --dry-run}) is the boolean parameter of the same name set to true ({@code dryRun=true}); "then without {@code --dry-run}" says to call the tool again without
  * that parameter ({@code then call it again without `dryRun`}). Only a word that is a tool of the server is turned: the program named
  * in a sentence ({@code gabier has none}), or a command that is no tool ({@code gabier help}), stays as the text wrote
- * it, and so does an option given a value ({@code --for="a task"}).
+ * it, and so does an option given a value ({@code --for="a task"}), except {@code --return-type=}, which is the
+ * parameter {@code returnType}.
  */
 final class ToolWords {
 
@@ -32,6 +33,9 @@ final class ToolWords {
      */
     private static final Pattern THEN_WITHOUT = Pattern.compile("\\bthen without `--([a-z]+(?:-[a-z]+)*)`");
 
+    /** The one option with a value that a tool takes as a parameter. */
+    private static final Pattern RETURN_TYPE = Pattern.compile("(?<![\\w-])--return-type=");
+
     /** An option with no value, not part of a longer word: the hyphens are those of the name of a flag. */
     private static final Pattern OPTION = Pattern.compile("(?<![\\w-])--([a-z]+(?:-[a-z]+)*)(?![\\w=-])");
 
@@ -51,7 +55,9 @@ final class ToolWords {
                 .matcher(invocations)
                 .replaceAll(match -> "then call it again without `" + camelCase(match.group(1)) + "`");
 
-        return OPTION.matcher(again).replaceAll(match -> camelCase(match.group(1)) + "=true");
+        var valued = RETURN_TYPE.matcher(again).replaceAll("returnType=");
+
+        return OPTION.matcher(valued).replaceAll(match -> camelCase(match.group(1)) + "=true");
     }
 
     private static String camelCase(String kebab) {

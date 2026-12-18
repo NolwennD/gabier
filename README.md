@@ -239,7 +239,7 @@ call names no file.
 - `gabier move-type-to-file`: make a nested type a top-level type in a file of its
   own.
 - `gabier change-signature` (`gabier help change-signature`): add, remove or reorder the parameters of a method,
-  and rewrite its calls.
+  change their types or its return type, and rewrite its calls.
 - `gabier move` (`gabier help move`): move Java classes to a package, creating the package when it does not exist.
 - `gabier move-static-member` (`gabier help move-static-member`): move a static method, field or constant to
   another class, and rewrite its uses.

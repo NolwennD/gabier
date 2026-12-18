@@ -391,40 +391,52 @@ public final class Operations {
 
     public static final Operation CHANGE_SIGNATURE = new Operation(
             "change-signature",
-            "add, remove or reorder the parameters of a method, and rewrite its calls",
+            "change the parameters of a method, their types and its return type, and rewrite its calls",
             """
             The position is in the declaration of the method (its name, its parameters, its return type), not on a
             call. A constructor is changed the same way.
             The parameters given are the whole new list, in its order: the name of a parameter keeps it,
-            <type> <name>=<value> adds one, and a parameter that is not named is removed.
-            The declaration, the calls of the project and the methods that implement or override it are rewritten.
+            <type> <name> keeps it with that type (long quantity), <type> <name>=<value> adds one, and a parameter that
+            is not named is removed. A parameter keeps its name (rename gives it another one).
+            The return type is given apart from the list; with none, the method keeps its own. To change the return
+            type alone, give it with the name of every parameter.
+            The declaration and the methods that implement or override it are rewritten, and the calls of the project
+            get the parameters added, removed or moved. An override takes the new return type, even one that had a
+            narrower type than the method.
             Change a method where it is first declared: one that implements or overrides another is refused, and the
             refusal names that other type.
-            Write the type of an added parameter with its package (java.util.List<String>): the declarations import it.
-            The value is written in every call as it is, so write it as those files can read it.
-            The method keeps its name, its visibility, its return type and its exceptions, and a parameter that is kept
-            keeps its type and its name (rename gives it another name).
-            jdtls writes the change even when the result does not compile, and says nothing of it: a removed parameter
-            that the body still uses, a list that another method of the class has, a type that is not imported, a method
-            reference (Math::max) that no longer fits. Run diagnostics on every file of the project afterwards.
-            jdtls takes an annotation in the type of an added parameter after the element type of an array
-            (String @Size(max=3) [] names=new String[0]). It refuses one before the type (@Size(max=3) String), and
-            fails on one in a type argument (language-server-request-failed).
-            An existing Javadoc of the method gets the line "@param <name> TODO" for an added parameter: replace TODO
-            with what the parameter is.
+            Write a new type with its package (java.util.List<String>): the declarations import it.
+            The value of an added parameter is written in every call as it is, so write it as those files can read it.
+            The method keeps its name, its visibility and its exceptions.
+            What a new type or return type no longer fits is left as it is: the arguments of the calls, the uses of the
+            parameter in the bodies, the return statements, the uses of the result.
+            jdtls writes the change even when the result does not compile, and says nothing of it: that, a removed
+            parameter that the body still uses, a list that another method of the class has, a type that is not
+            imported, a method reference (Math::max) that no longer fits. Run diagnostics on every file of the project
+            afterwards.
+            jdtls takes an annotation in a new type after the element type of an array
+            (String @Size(max=3) [] names). It refuses one before the type (@Size(max=3) String), and fails on one in a
+            type argument (language-server-request-failed). It does not make an array of a parameter of variable
+            arity (String... names).
+            A constructor has no return type: jdtls ignores one given for it, and writes "@return TODO" in the Javadoc
+            it has (remove that line).
+            An existing Javadoc of the method gets the line "@param <name> TODO" for an added parameter, and "@return
+            TODO" when a void method gets a return type: replace TODO with what it is.
             jdtls changes no signature in a file that has no type of its name (a class that is not public, in a file of
             another name), and gives no reason.\
             """,
             List.of(
                     """
                     language-server-signature-not-changeable: no signature is changed there (the position is not in the \
-                    declaration of a method, or jdtls declines: a method that implements or overrides another, a list \
-                    that changes nothing, a name given twice, a name, a type or a value that it does not take, a file \
-                    with no type of its name); the parameter reason holds what jdtls said, when it says something\
+                    declaration of a method, or jdtls declines: a method that implements or overrides another, a \
+                    signature that changes nothing, a name given twice, a name, a type or a value that it does not \
+                    take, a file with no type of its name); the parameter reason holds what jdtls said, when it says \
+                    something\
                     """,
                     "language-server-no-such-parameter: a name of the list is no parameter of the method; the refusal"
                             + " names those it has",
-                    "editing-not-a-parameter: a parameter given is neither a name nor <type> <name>=<value>",
+                    "editing-not-a-parameter: a parameter given is neither a name, nor <type> <name>, nor <type>"
+                            + " <name>=<value>",
                     Refusals.FILE_OUTSIDE_PROJECT,
                     Refusals.FILE_MISSING,
                     Refusals.NOT_A_FILE,
@@ -435,11 +447,16 @@ public final class Operations {
                     FILE,
                     LINE,
                     COLUMN,
+                    Parameter.string(
+                            "returnType",
+                            "the new return type of the method, with its package (java.util.List<String>); an empty"
+                                    + " text keeps the one it has"),
                     Parameter.array(
                             "parameters",
-                            "the whole new list of parameters, in its order: the name of a parameter to keep, or"
-                                    + " \"<type> <name>=<value>\" for one to add, the value being what the calls get;"
-                                    + " an empty list leaves the method with no parameter"),
+                            "the whole new list of parameters, in its order: the name of a parameter to keep, \"<type>"
+                                + " <name>\" to keep it with that type, or \"<type> <name>=<value>\" for one to add,"
+                                + " the value being what the calls get; an empty list leaves the method with no"
+                                + " parameter"),
                     DRY_RUN));
 
     public static final Operation MOVE = new Operation(

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import eu.gabier.editing.domain.ChangeReport;
 import eu.gabier.editing.domain.LanguageServerErrorKey;
 import eu.gabier.editing.domain.LanguageServerException;
+import eu.gabier.editing.domain.NewSignature;
 import eu.gabier.editing.fixtures.FakeJavaLanguageServer;
 import eu.gabier.editing.fixtures.Scenario;
 import eu.gabier.editing.fixtures.Scenario.Request;
@@ -49,7 +50,7 @@ class ChangeSignatureTest {
     }
 
     private ChangeReport apply(Request.ChangeSignature request) {
-        return change.apply(request.file(), request.position(), request.parameters());
+        return change.apply(request.file(), request.position(), request.signature());
     }
 
     /** The text of every file under the root: what "nothing was written" means. */
@@ -97,6 +98,28 @@ class ChangeSignatureTest {
     }
 
     @Test
+    void changesTheReturnTypeAndTheTypeOfAKeptParameterAndLeavesTheCallsAsTheyAre() throws IOException {
+        var request = project(SignatureScenarios.CHANGE_THE_RETURN_TYPE_AND_THE_TYPE_OF_A_PARAMETER);
+        var calls = text(CHECKOUT);
+
+        apply(request);
+
+        assertThat(text(PRICING)).contains("Integer price(int quantity, int unit, CharSequence currency);");
+        assertThat(text(FLAT)).contains("public Integer price(int quantity, int unit, CharSequence currency) {");
+        assertThat(text(CHECKOUT)).isEqualTo(calls);
+        assertThat(server.asked()).containsExactly(request);
+    }
+
+    @Test
+    void givesTheNewReturnTypeToTheOverrideThatHadANarrowerOne() throws IOException {
+        apply(project(SignatureScenarios.CHANGE_THE_RETURN_TYPE_OF_AN_OVERRIDDEN_METHOD));
+
+        assertThat(text("src/main/java/demo/Till.java"))
+                .contains("    public Serializable open(int drawer) {")
+                .contains("        public Serializable open(int drawer) {");
+    }
+
+    @Test
     void importsTheTypeOfAnAddedParameterInTheDeclarations() throws IOException {
         apply(project(SignatureScenarios.ADD_A_PARAMETER_OF_A_TYPE_TO_IMPORT));
 
@@ -139,7 +162,7 @@ class ChangeSignatureTest {
         var request = project(SignatureScenarios.REORDER_PARAMETERS);
         Map<Path, String> before = snapshot();
 
-        ChangeReport planned = change.dryRun(request.file(), request.position(), request.parameters());
+        ChangeReport planned = change.dryRun(request.file(), request.position(), request.signature());
 
         assertThat(snapshot()).isEqualTo(before);
         assertThat(planned.diff()).contains("+    int price(int unit, int quantity, String currency);");
@@ -196,9 +219,9 @@ class ChangeSignatureTest {
         assertThatExceptionOfType(MissingMandatoryValueException.class)
                 .isThrownBy(() -> new ChangeSignature(server, null));
         assertThatExceptionOfType(MissingMandatoryValueException.class)
-                .isThrownBy(() -> change.apply(null, request.position(), List.of()));
+                .isThrownBy(() -> change.apply(null, request.position(), new NewSignature(List.of())));
         assertThatExceptionOfType(MissingMandatoryValueException.class)
-                .isThrownBy(() -> change.dryRun(request.file(), null, List.of()));
+                .isThrownBy(() -> change.dryRun(request.file(), null, new NewSignature(List.of())));
         assertThatExceptionOfType(MissingMandatoryValueException.class)
                 .isThrownBy(() -> change.apply(request.file(), request.position(), null));
     }

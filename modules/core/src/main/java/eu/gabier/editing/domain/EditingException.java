@@ -25,8 +25,9 @@ public final class EditingException extends GeneratorException {
 
     static EditingException notAParameter(String text) {
         return new EditingException(GeneratorException.badRequest(EditingErrorKey.NOT_A_PARAMETER)
-                .message("\"" + text + "\" is not a parameter: write the name of a parameter to keep, or \"<type>"
-                        + " <name>=<value>\" for a parameter to add, the value being what the calls get")
+                .message("\"" + text + "\" is not a parameter: write the name of a parameter to keep, \"<type>"
+                        + " <name>\" to give it another type, or \"<type> <name>=<value>\" for a parameter to add, the"
+                        + " value being what the calls get")
                 .addParameter("parameter", text));
     }
 

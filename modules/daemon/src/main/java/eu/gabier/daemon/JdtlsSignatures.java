@@ -3,6 +3,7 @@ package eu.gabier.daemon;
 import eu.gabier.editing.domain.ChangeSet;
 import eu.gabier.editing.domain.FileChange;
 import eu.gabier.editing.domain.LanguageServerException;
+import eu.gabier.editing.domain.NewSignature;
 import eu.gabier.editing.domain.Position;
 import eu.gabier.editing.domain.SignatureParameter;
 import java.nio.file.Path;
@@ -26,12 +27,13 @@ final class JdtlsSignatures {
     }
 
     /**
-     * Gives the method declared at the position the new list of parameters. jdtls is asked for the method first
+     * Gives the method declared at the position the new signature. jdtls is asked for the method first
      * ({@code java/getChangeSignatureInfo}: its handle, its parameters and their places), then for the edit ({@code
      * java/getRefactorEdit} with the command {@code changeSignature}, whose arguments are, in this order: the handle,
      * whether to keep the old method as a delegate (no), the name, the visibility, the return type, the whole new list
-     * of parameters, the exceptions, and whether to preview (no)). Only the list changes; the rest is sent back as it
-     * came. An edit jdtls declines comes with no message: it shows why ({@code window/showMessage}, {@link
+     * of parameters, the exceptions, and whether to preview (no)). Only the list, and the return type when the new
+     * signature names one, change; the rest is sent back as it came. jdtls reads the new type of a kept parameter in
+     * the element of the list that has its place. An edit jdtls declines comes with no message: it shows why ({@code window/showMessage}, {@link
      * ShownErrors}), or shows nothing, as for a method in a file that has no type of its name (its {@code
      * ChangeSignatureHandler} asks for the primary type of the file).
      *
@@ -39,7 +41,7 @@ final class JdtlsSignatures {
      *     the method does not have or jdtls does not change the signature
      * @throws JdtlsException if jdtls dies, does not answer in time or answers what the adapter cannot apply
      */
-    ChangeSet changeSignature(Path file, Position position, List<SignatureParameter> parameters) {
+    ChangeSet changeSignature(Path file, Position position, NewSignature signature) {
         JdtlsSession session = server.ready();
         Path path = JdtlsProject.normalized(file);
         JdtlsProject.textInProject(session, path);
@@ -64,8 +66,8 @@ final class JdtlsSignatures {
                     false,
                     Objects.requireNonNull(method.methodName()),
                     Objects.requireNonNull(method.modifier()),
-                    Objects.requireNonNull(method.returnType()),
-                    newList(path, position, Objects.requireNonNull(method.parameters()), parameters),
+                    signature.returnType().orElse(Objects.requireNonNull(method.returnType())),
+                    newList(path, position, Objects.requireNonNull(method.parameters()), signature.parameters()),
                     Objects.requireNonNull(method.exceptions()),
                     false);
             var answered = watch.await(
@@ -93,7 +95,10 @@ final class JdtlsSignatures {
         }
     }
 
-    /** The new list as jdtls reads it: a kept parameter as jdtls described it, an added one with no place. */
+    /**
+     * The new list as jdtls reads it: a kept parameter as jdtls described it, with its new type if it has one, an added
+     * one with no place.
+     */
     private static List<JdtlsServer.MethodParameter> newList(
             Path path,
             Position position,
@@ -104,20 +109,27 @@ final class JdtlsSignatures {
             switch (parameter) {
                 case SignatureParameter.Added added ->
                     list.add(new JdtlsServer.MethodParameter(added.type(), added.name(), added.value(), ADDED));
-                case SignatureParameter.Kept kept ->
-                    list.add(current.stream()
-                            .filter(candidate -> candidate.name().equals(kept.name()))
-                            .findFirst()
-                            .orElseThrow(() -> LanguageServerException.noSuchParameter(
-                                    path,
-                                    position,
-                                    kept.name(),
-                                    current.stream()
-                                            .map(JdtlsServer.MethodParameter::name)
-                                            .toList())));
+                case SignatureParameter.Kept kept -> list.add(existing(path, position, current, kept.name()));
+                case SignatureParameter.Retyped retyped -> {
+                    var kept = existing(path, position, current, retyped.name());
+                    list.add(new JdtlsServer.MethodParameter(
+                            retyped.type(), kept.name(), kept.defaultValue(), kept.originalIndex()));
+                }
             }
         }
 
         return list;
+    }
+
+    private static JdtlsServer.MethodParameter existing(
+            Path path, Position position, List<JdtlsServer.MethodParameter> current, String name) {
+        return current.stream()
+                .filter(candidate -> candidate.name().equals(name))
+                .findFirst()
+                .orElseThrow(() -> LanguageServerException.noSuchParameter(
+                        path,
+                        position,
+                        name,
+                        current.stream().map(JdtlsServer.MethodParameter::name).toList()));
     }
 }

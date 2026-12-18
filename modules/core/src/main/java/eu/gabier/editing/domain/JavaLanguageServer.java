@@ -138,18 +138,19 @@ public interface JavaLanguageServer {
     ChangeSet moveInstanceMethod(Path file, Position position, String target);
 
     /**
-     * What giving the method declared at a position a new list of parameters changes: the declaration, the calls, and
-     * the declarations and calls of the methods that implement or override it. The list is the whole new one, in its
-     * order: a parameter of the method that it does not name is removed. The position is in the declaration of the
-     * method, not on a call. The server applies what Java allows it to write even when the result does not compile (a
-     * removed parameter that the body still uses), which {@link #diagnostics} shows afterwards.
+     * What giving the method declared at a position a new signature changes (its list of parameters, the types of
+     * those it keeps, its return type): the declaration, the calls, and the declarations and calls of the methods that
+     * implement or override it. The list is the whole new one, in its order: a parameter of the method that it does not
+     * name is removed. The position is in the declaration of the method, not on a call. The server applies what Java
+     * allows it to write even when the result does not compile (a removed parameter that the body still uses, an
+     * argument that no longer fits its new type), which {@link #diagnostics} shows afterwards.
      *
-     * @param parameters the new list of parameters
+     * @param signature the new list of parameters, and the new return type if it changes
      * @return the change set to apply
      * @throws LanguageServerException if the server is not ready, the file is not a file of its project (outside it,
      *     missing or a folder), the list keeps a parameter the method does not have, or the signature cannot be changed
      */
-    ChangeSet changeSignature(Path file, Position position, List<SignatureParameter> parameters);
+    ChangeSet changeSignature(Path file, Position position, NewSignature signature);
 
     /**
      * What moving files to a package changes: each file goes to the folder of the package under its own source folder,

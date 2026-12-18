@@ -588,7 +588,7 @@ class ScenarioReplayTest {
             case Request.MoveInstanceMethod move ->
                 server.moveInstanceMethod(move.file(), move.position(), move.target());
             case Request.ChangeSignature change ->
-                server.changeSignature(change.file(), change.position(), change.parameters());
+                server.changeSignature(change.file(), change.position(), change.signature());
             case Request.MoveToPackage move -> server.moveToPackage(move.files(), move.target());
             case Request.Inline inline -> server.inline(inline.file(), inline.position());
             case Request.CreateType create -> server.createType(create.file(), create.kind());

@@ -4,13 +4,13 @@ import eu.gabier.editing.domain.ChangeSet;
 import eu.gabier.editing.domain.CleanUp;
 import eu.gabier.editing.domain.DiagnosedFile;
 import eu.gabier.editing.domain.Diagnostic;
+import eu.gabier.editing.domain.NewSignature;
 import eu.gabier.editing.domain.OfferedAction;
 import eu.gabier.editing.domain.OfferedActions;
 import eu.gabier.editing.domain.PackageName;
 import eu.gabier.editing.domain.Position;
 import eu.gabier.editing.domain.Range;
 import eu.gabier.editing.domain.ReferenceLocations;
-import eu.gabier.editing.domain.SignatureParameter;
 import eu.gabier.editing.domain.TypeKind;
 import eu.gabier.editing.fixtures.CleanUpScenarios;
 import eu.gabier.editing.fixtures.CodeActionScenarios;
@@ -161,6 +161,7 @@ public final class FakeServedMain {
                 MemberMoveScenarios.MOVE_AN_INSTANCE_METHOD_TO_A_PARAMETER,
                 MemberMoveScenarios.MOVE_TO_A_VARIABLE_THAT_CANNOT_TAKE_THE_METHOD,
                 SignatureScenarios.REORDER_PARAMETERS,
+                SignatureScenarios.CHANGE_THE_RETURN_TYPE_AND_THE_TYPE_OF_A_PARAMETER,
                 SignatureScenarios.KEEP_A_PARAMETER_THE_METHOD_DOES_NOT_HAVE,
                 PackageMoveScenarios.MOVE_A_CLASS_TO_A_NEW_PACKAGE,
                 PackageMoveScenarios.MOVE_A_CLASS_TO_THE_PACKAGE_IT_IS_IN,
@@ -357,8 +358,8 @@ public final class FakeServedMain {
         }
 
         @Override
-        public ChangeSet changeSignature(Path file, Position position, List<SignatureParameter> parameters) {
-            return server.changeSignature(file, position, parameters);
+        public ChangeSet changeSignature(Path file, Position position, NewSignature signature) {
+            return server.changeSignature(file, position, signature);
         }
 
         @Override

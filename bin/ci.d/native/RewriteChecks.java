@@ -215,8 +215,8 @@ final class RewriteChecks extends Checks {
 
     /**
      * {@code gabier change-signature} against the daemon served by the fake language server: the dry run writes nothing,
-     * the parameters are reordered with the arguments of the calls, and a name the method does not have is refused as a
-     * problem object that writes nothing.
+     * a return type and the type of a parameter reach the daemon, the parameters are reordered with the arguments of the
+     * calls, and a name the method does not have is refused as a problem object that writes nothing.
      */
     void changeSignatureWithTheFakeServer() throws IOException, InterruptedException {
         Path project = directory.resolve("change-signature-project");
@@ -238,6 +238,22 @@ final class RewriteChecks extends Checks {
                         && dryRun.out().contains("+    int price(int unit, int quantity, String currency);")
                         && Files.readString(pricing).equals(original),
                 "gabier change-signature --dry-run lists the files and the diff and writes nothing");
+
+        Run retyped = gabier(
+                "change-signature",
+                "--dry-run",
+                "--return-type=Integer",
+                file,
+                "4:9",
+                "quantity",
+                "unit",
+                "CharSequence currency");
+        expect(
+                retyped.exit() == 0
+                        && retyped.err().isEmpty()
+                        && retyped.out().contains("+    Integer price(int quantity, int unit, CharSequence currency);")
+                        && Files.readString(pricing).equals(original),
+                "gabier change-signature --return-type changes the return type and the type of a kept parameter");
 
         Run unknown = gabier("change-signature", file, "4:9", "quantity", "price");
         expect(

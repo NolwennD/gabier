@@ -903,7 +903,7 @@ class ScenarioTest {
                 .isEqualTo(LanguageServerErrorKey.FILE_OUTSIDE_PROJECT);
         assertThatExceptionOfType(IllegalArgumentException.class)
                 .isThrownBy(() -> request.refusal(LanguageServerErrorKey.NOT_MOVABLE));
-        assertThat(request.resolvedIn(Path.of("/root")).parameters()).isEqualTo(request.parameters());
+        assertThat(request.resolvedIn(Path.of("/root")).signature()).isEqualTo(request.signature());
     }
 
     @Test

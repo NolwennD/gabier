@@ -53,7 +53,8 @@ class OperationParametersTest {
             Set.of("--token", "--all", "--watch", "--wait", "[--timeout=<seconds>]");
 
     /** An option of a usage line that is a parameter of the operations that declare it, and a tuning of the others. */
-    private static final Map<String, String> OPTIONS_THAT_ARE_PARAMETERS = Map.of("[--timeout=<seconds>]", "timeout");
+    private static final Map<String, String> OPTIONS_THAT_ARE_PARAMETERS =
+            Map.of("[--timeout=<seconds>]", "timeout", "[--return-type=<type>]", "returnType");
 
     private static final Pattern BACKTICKED = Pattern.compile("`([^`]+)`");
 

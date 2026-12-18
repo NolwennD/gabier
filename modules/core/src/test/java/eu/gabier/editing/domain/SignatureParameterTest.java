@@ -53,14 +53,16 @@ class SignatureParameterTest {
     }
 
     @Test
-    void anAnnotatedParameterToAddNeedsAValueToo() {
-        assertThatExceptionOfType(EditingException.class)
-                .isThrownBy(() -> SignatureParameter.of("@Size(max=3) String s"))
-                .satisfies(refused -> assertThat(refused.key()).isEqualTo(EditingErrorKey.NOT_A_PARAMETER));
+    void aTypeAndANameWithNoValueAreAKeptParameterThatGetsThatType() {
+        assertThat(SignatureParameter.of("long cents")).isEqualTo(new SignatureParameter.Retyped("long", "cents"));
+        assertThat(SignatureParameter.of("  java.util.Map<String, Integer>   sizes "))
+                .isEqualTo(new SignatureParameter.Retyped("java.util.Map<String, Integer>", "sizes"));
+        assertThat(SignatureParameter.of("@Size(max=3) String s"))
+                .isEqualTo(new SignatureParameter.Retyped("@Size(max=3) String", "s"));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", " ", "int limit", "limit=1", "int limit=", "int limit= ", "=1", " = ", "two words"})
+    @ValueSource(strings = {"", " ", "limit=1", "int limit=", "int limit= ", "=1", " = "})
     void refusesAWordThatIsNeither(String text) {
         assertThatExceptionOfType(EditingException.class)
                 .isThrownBy(() -> SignatureParameter.of(text))
@@ -70,8 +72,8 @@ class SignatureParameterTest {
                     assertThat(refused.parameters()).isEqualTo(Map.of("parameter", text));
                     assertThat(refused.getMessage())
                             .isEqualTo("\"" + text + "\" is not a parameter: write the name of a parameter to keep,"
-                                    + " or \"<type> <name>=<value>\" for a parameter to add, the value being what the"
-                                    + " calls get");
+                                    + " \"<type> <name>\" to give it another type, or \"<type> <name>=<value>\" for a"
+                                    + " parameter to add, the value being what the calls get");
                 });
     }
 
@@ -80,6 +82,10 @@ class SignatureParameterTest {
         assertThatExceptionOfType(MissingMandatoryValueException.class).isThrownBy(() -> SignatureParameter.of(null));
         assertThatExceptionOfType(MissingMandatoryValueException.class)
                 .isThrownBy(() -> new SignatureParameter.Kept(" "));
+        assertThatExceptionOfType(MissingMandatoryValueException.class)
+                .isThrownBy(() -> new SignatureParameter.Retyped(" ", "name"));
+        assertThatExceptionOfType(MissingMandatoryValueException.class)
+                .isThrownBy(() -> new SignatureParameter.Retyped("int", " "));
         assertThatExceptionOfType(MissingMandatoryValueException.class)
                 .isThrownBy(() -> new SignatureParameter.Added(" ", "name", "1"));
         assertThatExceptionOfType(MissingMandatoryValueException.class)

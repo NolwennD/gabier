@@ -4,8 +4,9 @@ import eu.gabier.shared.error.domain.Assert;
 
 /**
  * One parameter of the new signature of a method, in the list that says what the signature becomes: a parameter the
- * method has, which is kept, or one to add. A parameter the method has and the list does not name is removed. The words
- * of the language are not checked here: the language server refuses a type, a name or a value that Java does not take.
+ * method has, which is kept, as it is or with another type, or one to add. A parameter the method has and the list does
+ * not name is removed. The words of the language are not checked here: the language server refuses a type, a name or a
+ * value that Java does not take.
  */
 public sealed interface SignatureParameter {
 
@@ -17,6 +18,20 @@ public sealed interface SignatureParameter {
     record Kept(String name) implements SignatureParameter {
 
         public Kept {
+            Assert.notBlank("name", name);
+        }
+    }
+
+    /**
+     * A parameter the method has, kept at the place the list puts it, with another type.
+     *
+     * @param type its new type, as written in the declaration
+     * @param name its name, which does not change
+     */
+    record Retyped(String type, String name) implements SignatureParameter {
+
+        public Retyped {
+            Assert.notBlank("type", type);
             Assert.notBlank("name", name);
         }
     }
@@ -38,11 +53,12 @@ public sealed interface SignatureParameter {
     }
 
     /**
-     * The parameter a text spells: {@code name} for one that is kept, {@code <type> <name>=<value>} for one to add. The
-     * value starts after the first equal sign that is not between the parentheses of an annotation, and the name is the
-     * last word before it.
+     * The parameter a text spells: {@code name} for one that is kept, {@code <type> <name>} for one that is kept with
+     * another type, {@code <type> <name>=<value>} for one to add. The value starts after the first equal sign that is
+     * not between the parentheses of an annotation, and the name is the last word before it, or the last word of a text
+     * with no value.
      *
-     * @throws EditingException if the text has neither form
+     * @throws EditingException if the text has none of these forms
      */
     static SignatureParameter of(String text) {
         Assert.notNull("text", text);
@@ -54,11 +70,13 @@ public sealed interface SignatureParameter {
             space--;
         }
         if (equals < 0) {
-            if (declaration.isEmpty() || space >= 0) {
+            if (declaration.isEmpty()) {
                 throw EditingException.notAParameter(text);
             }
 
-            return new Kept(declaration);
+            return space < 0
+                    ? new Kept(declaration)
+                    : new Retyped(declaration.substring(0, space).strip(), declaration.substring(space + 1));
         }
         String value = text.substring(equals + 1).strip();
         if (space < 0 || value.isEmpty()) {

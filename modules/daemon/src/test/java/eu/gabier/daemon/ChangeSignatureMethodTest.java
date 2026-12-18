@@ -42,10 +42,15 @@ class ChangeSignatureMethodTest {
 
     /** The request, the parameters as the text of JSON: a line break between two of them is written {@code \n}. */
     private static String change(Path file, String line, String column, String parameters, String dryRun) {
+        return change(file, line, column, "", parameters, dryRun);
+    }
+
+    private static String change(
+            Path file, String line, String column, String returnType, String parameters, String dryRun) {
         return """
             {"jsonrpc":"2.0","id":1,"method":"change-signature","params":\
-            {"file":"%s","line":"%s","column":"%s","parameters":"%s","dryRun":"%s"}}\
-            """.formatted(file, line, column, parameters, dryRun);
+            {"file":"%s","line":"%s","column":"%s","returnType":"%s","parameters":"%s","dryRun":"%s"}}\
+            """.formatted(file, line, column, returnType, parameters, dryRun);
     }
 
     private static ChangedFiles changed(RequestHandler.Reply reply) {
@@ -57,12 +62,13 @@ class ChangeSignatureMethodTest {
     }
 
     @Test
-    void isNamedAndTakesTheFileThePositionTheParametersAndTheDryRun() {
+    void isNamedAndTakesTheFileThePositionTheReturnTypeTheParametersAndTheDryRun() {
         var method =
                 new ChangeSignatureMethod(new ChangeSignature(new FakeJavaLanguageServer(project), new NioFileStore()));
 
         assertThat(method.name()).isEqualTo("change-signature");
-        assertThat(method.parameters()).containsExactlyInAnyOrder("file", "line", "column", "parameters", "dryRun");
+        assertThat(method.parameters())
+                .containsExactlyInAnyOrder("file", "line", "column", "returnType", "parameters", "dryRun");
     }
 
     @Test
@@ -106,15 +112,26 @@ class ChangeSignatureMethodTest {
     }
 
     @Test
+    void readsANewReturnTypeAndAKeptParameterWithANewTypeAndAnEmptyReturnTypeAsTheOneItHas() throws IOException {
+        var handler = handler(SignatureScenarios.CHANGE_THE_RETURN_TYPE_AND_THE_TYPE_OF_A_PARAMETER);
+
+        var answer = changed(handler.handle(
+                change(pricing, "3", "8", " Integer ", "quantity\\nunit\\nCharSequence currency", "false")));
+
+        assertThat(Files.readString(pricing)).contains("Integer price(int quantity, int unit, CharSequence currency);");
+        assertThat(answer.modified()).contains(pricing);
+    }
+
+    @Test
     void aWordThatIsNoParameterIsRefusedWithItsProblemObjectBeforeTheServerIsAsked() throws IOException {
         var handler = handler(SignatureScenarios.ADD_A_PARAMETER);
         var before = Files.readString(pricing);
 
-        var failure = refused(handler.handle(change(pricing, "3", "8", "quantity\\nint discount", "false")));
+        var failure = refused(handler.handle(change(pricing, "3", "8", "quantity\\ndiscount=0", "false")));
 
         assertThat(failure.problem().key()).isEqualTo("editing-not-a-parameter");
         assertThat(failure.problem().category()).isEqualTo(ErrorStatus.BAD_REQUEST);
-        assertThat(failure.problem().parameters()).containsEntry("parameter", "int discount");
+        assertThat(failure.problem().parameters()).containsEntry("parameter", "discount=0");
         assertThat(Files.readString(pricing)).isEqualTo(before);
     }
 

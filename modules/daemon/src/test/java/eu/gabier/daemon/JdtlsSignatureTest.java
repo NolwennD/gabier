@@ -10,6 +10,7 @@ import eu.gabier.editing.domain.ChangeSet;
 import eu.gabier.editing.domain.FileChange;
 import eu.gabier.editing.domain.LanguageServerErrorKey;
 import eu.gabier.editing.domain.LanguageServerException;
+import eu.gabier.editing.domain.NewSignature;
 import eu.gabier.editing.domain.Position;
 import eu.gabier.editing.domain.SignatureParameter;
 import eu.gabier.editing.domain.SourceText;
@@ -42,7 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * {@code changeSignature} of the jdtls adapter against {@link FakeJdtls}: what it asks of jdtls
  * ({@code java/getChangeSignatureInfo}, then {@code java/getRefactorEdit} with the command {@code changeSignature}), how
- * the new list of parameters becomes the arguments of jdtls, and what it makes of an answer with no edit.
+ * the new signature becomes the arguments of jdtls, and what it makes of an answer with no edit.
  */
 @ExtendWith(FakeOnlyGuard.class)
 class JdtlsSignatureTest {
@@ -146,7 +147,7 @@ class JdtlsSignatureTest {
     }
 
     private void assertRefused(JdtlsLanguageServer server, List<SignatureParameter> parameters, String reason) {
-        assertThatThrownBy(() -> server.changeSignature(pricing, NAME, parameters))
+        assertThatThrownBy(() -> server.changeSignature(pricing, NAME, new NewSignature(parameters)))
                 .isInstanceOfSatisfying(LanguageServerException.class, refusal -> {
                     assertThat(refusal.key()).isEqualTo(LanguageServerErrorKey.SIGNATURE_NOT_CHANGEABLE);
                     assertThat(refusal.parameters())
@@ -165,9 +166,9 @@ class JdtlsSignatureTest {
             server.changeSignature(
                     pricing,
                     NAME,
-                    List.of(
+                    new NewSignature(List.of(
                             new SignatureParameter.Kept("unit"),
-                            new SignatureParameter.Added("long", "discount", "0L")));
+                            new SignatureParameter.Added("long", "discount", "0L"))));
 
             assertThat(fake.signatureInfoRequests()).hasSize(1);
             var asked = fake.signatureInfoRequests().getFirst();
@@ -195,11 +196,58 @@ class JdtlsSignatureTest {
     }
 
     @Test
+    void sendsTheNewReturnTypeAndTheNewTypeOfAKeptParameterAtItsPlaceInTheMethod() throws Exception {
+        fake.signatureInfoAnswers(signature()).refactorEditAnswers(changes());
+
+        try (var server = started()) {
+            server.changeSignature(
+                    pricing,
+                    NAME,
+                    new NewSignature(
+                            "long",
+                            List.of(
+                                    new SignatureParameter.Retyped("java.math.BigDecimal", "unit"),
+                                    new SignatureParameter.Kept("quantity"))));
+
+            var gson = new Gson();
+            assertThat(gson.toJsonTree(fake.refactorEditRequests().getFirst().commandArguments()))
+                    .isEqualTo(gson.toJsonTree(List.of(
+                            "=demo/price",
+                            false,
+                            "price",
+                            "public",
+                            "long",
+                            List.of(
+                                    new JdtlsServer.MethodParameter("java.math.BigDecimal", "unit", "", 1),
+                                    new JdtlsServer.MethodParameter("int", "quantity", "", 0)),
+                            THROWN,
+                            false)));
+        }
+    }
+
+    @Test
+    void refusesToGiveAnotherTypeToAParameterTheMethodDoesNotHave() throws Exception {
+        fake.signatureInfoAnswers(signature());
+
+        try (var server = started()) {
+            assertThatThrownBy(() -> server.changeSignature(
+                            pricing, NAME, new NewSignature(List.of(new SignatureParameter.Retyped("long", "price")))))
+                    .isInstanceOfSatisfying(LanguageServerException.class, refusal -> {
+                        assertThat(refusal.key()).isEqualTo(LanguageServerErrorKey.NO_SUCH_PARAMETER);
+                        assertThat(refusal.parameters())
+                                .containsEntry("name", "price")
+                                .containsEntry("parameters", "quantity, unit");
+                    });
+            assertThat(fake.refactorEditRequests()).isEmpty();
+        }
+    }
+
+    @Test
     void answersTheEditsOfJdtlsAndWritesNothing() throws Exception {
         fake.signatureInfoAnswers(signature()).refactorEditAnswers(changes());
 
         try (var server = started()) {
-            ChangeSet changed = server.changeSignature(pricing, NAME, REORDERED);
+            ChangeSet changed = server.changeSignature(pricing, NAME, new NewSignature(REORDERED));
 
             assertThat(changed.changes()).singleElement().isInstanceOfSatisfying(FileChange.EditFile.class, edit -> {
                 assertThat(edit.file()).isEqualTo(pricing);
@@ -245,8 +293,8 @@ class JdtlsSignatureTest {
         fake.signatureInfoAnswers(signature());
 
         try (var server = started()) {
-            assertThatThrownBy(
-                            () -> server.changeSignature(pricing, NAME, List.of(new SignatureParameter.Kept("price"))))
+            assertThatThrownBy(() -> server.changeSignature(
+                            pricing, NAME, new NewSignature(List.of(new SignatureParameter.Kept("price")))))
                     .isInstanceOfSatisfying(LanguageServerException.class, refusal -> {
                         assertThat(refusal.key()).isEqualTo(LanguageServerErrorKey.NO_SUCH_PARAMETER);
                         assertThat(refusal.parameters())
@@ -304,7 +352,7 @@ class JdtlsSignatureTest {
         fake.signatureInfoAnswers(signature()).refactorEditAnswers(nothing());
 
         try (var server = started()) {
-            assertThatThrownBy(() -> server.changeSignature(pricing, NAME, REORDERED))
+            assertThatThrownBy(() -> server.changeSignature(pricing, NAME, new NewSignature(REORDERED)))
                     .hasMessage(LanguageServerException.signatureLeftUnchanged(pricing, NAME)
                             .getMessage());
         }
@@ -313,7 +361,8 @@ class JdtlsSignatureTest {
     @Test
     void refusesAFileOutsideTheProjectWithoutAskingJdtls() throws Exception {
         try (var server = started()) {
-            assertThatThrownBy(() -> server.changeSignature(root.resolve("../Elsewhere.java"), NAME, REORDERED))
+            assertThatThrownBy(() -> server.changeSignature(
+                            root.resolve("../Elsewhere.java"), NAME, new NewSignature(REORDERED)))
                     .isInstanceOfSatisfying(
                             LanguageServerException.class,
                             refusal ->
@@ -327,7 +376,7 @@ class JdtlsSignatureTest {
         fake.neverAnswersInitialize();
 
         try (var server = start()) {
-            assertThatThrownBy(() -> server.changeSignature(pricing, NAME, REORDERED))
+            assertThatThrownBy(() -> server.changeSignature(pricing, NAME, new NewSignature(REORDERED)))
                     .isInstanceOfSatisfying(
                             LanguageServerException.class,
                             refusal -> assertThat(refusal.key()).isEqualTo(LanguageServerErrorKey.NOT_READY));
@@ -341,7 +390,7 @@ class JdtlsSignatureTest {
         fake.signatureInfoAnswers(CompletableFuture.failedFuture(new IllegalStateException("the model is broken")));
 
         try (var server = started()) {
-            assertThatThrownBy(() -> server.changeSignature(pricing, NAME, REORDERED))
+            assertThatThrownBy(() -> server.changeSignature(pricing, NAME, new NewSignature(REORDERED)))
                     .isInstanceOfSatisfying(
                             LanguageServerException.class,
                             refusal -> assertThat(refusal.key()).isEqualTo(LanguageServerErrorKey.REQUEST_FAILED));
@@ -356,7 +405,7 @@ class JdtlsSignatureTest {
         try (var server = started()) {
             Thread.currentThread().interrupt();
 
-            assertThatThrownBy(() -> server.changeSignature(pricing, NAME, REORDERED))
+            assertThatThrownBy(() -> server.changeSignature(pricing, NAME, new NewSignature(REORDERED)))
                     .isInstanceOf(JdtlsException.class)
                     .hasMessageContaining(
                             "Interrupted while waiting for the change of the signature at Position[line=3, column=8]");

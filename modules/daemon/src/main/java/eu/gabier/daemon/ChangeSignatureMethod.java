@@ -6,13 +6,14 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * {@code change-signature}: gives the method declared at a position of a file a new list of parameters, and the calls of
- * the project follow. The parameters are {@code file} (absolute), {@code line} and {@code column} (from 0, as the
- * protocol counts), {@code parameters} (the whole new list in its order, one to a line: the name of a parameter to keep,
- * or {@code <type> <name>=<value>} for one to add; an empty text is a method with no parameter) and {@code dryRun}. The
- * files are edited unless it is a dry run; the result says what changed (or would) and gives the unified diff ({@code
- * ChangedFiles}). A word that is no parameter, the refusals of the language server and of the application of its answer
- * are the problem objects they are.
+ * {@code change-signature}: gives the method declared at a position of a file a new signature, and the calls of the
+ * project follow. The parameters are {@code file} (absolute), {@code line} and {@code column} (from 0, as the protocol
+ * counts), {@code returnType} (the new return type; an empty text keeps the one of the method), {@code parameters} (the
+ * whole new list in its order, one to a line: the name of a parameter to keep, {@code <type> <name>} to keep it with
+ * that type, or {@code <type> <name>=<value>} for one to add; an empty text is a method with no parameter) and {@code
+ * dryRun}. The files are edited unless it is a dry run; the result says what changed (or would) and gives the unified
+ * diff ({@code ChangedFiles}). A word that is no parameter, the refusals of the language server and of the application
+ * of its answer are the problem objects they are.
  */
 record ChangeSignatureMethod(ChangeSignature change) implements DaemonMethod {
 
@@ -26,7 +27,13 @@ record ChangeSignatureMethod(ChangeSignature change) implements DaemonMethod {
 
     @Override
     public Set<String> parameters() {
-        return Set.of(ChangeRequest.FILE, LINE, COLUMN, ChangeRequest.PARAMETERS, ChangeRequest.DRY_RUN);
+        return Set.of(
+                ChangeRequest.FILE,
+                LINE,
+                COLUMN,
+                ChangeRequest.RETURN_TYPE,
+                ChangeRequest.PARAMETERS,
+                ChangeRequest.DRY_RUN);
     }
 
     @Override
