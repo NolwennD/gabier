@@ -158,15 +158,42 @@ Limits: jdtls renames the package in the source folder of the file only. The sam
 on a file of that source set. Sub-packages keep their names. `module-info.java`, string literals and build files are
 text edits that gabier does not do. See `gabier help rename`.
 
+### An import that takes long, or jdtls that is slow to start
+
+Words: jdtls is slow to start, the import takes long, first command waits, pin the jdk, keep the cache between starts
+
+Ask: `gabier status` says what jdtls is importing and, once ready, which JDK each project is bound to and who chose it.
+**JDK**: name it in the project (`java.configuration.runtimes` in `.vscode/settings.json`, `java` in `mise.toml` or
+`java=` in `.sdkmanrc`), so that jdtls does not pick one and then build again, and start the daemon with the same
+`JAVA_HOME` each time: another JDK throws the kept workspace away. **Maven**: for a plugin that installs or builds a
+front end, see "An import that is slow because a Maven plugin runs". **Gradle**: nothing to do for the plugins that
+install Node (`com.github.node-gradle.node`, `org.siouan.frontend-jdk17` or `-jdk21`), an import runs none of their
+tasks, unless the build lists one in `eclipse.synchronizationTasks` or `eclipse.autoBuildTasks`: take it out.
+**Caches**: already kept from one start to the next, the workspace of each project and the indexes of the libraries in
+`~/.cache/gabier` (`GABIER_CACHE` moves it), and the downloads of the build in `~/.m2` or `~/.gradle`. In a container or
+a CI, keep those folders, and the project at the same path. `GABIER_IDLE_TIMEOUT` (in minutes, 60 by default, `0` for
+never) is how long an unused daemon stays up, with jdtls and the Gradle daemon it started. With `buildSrc` or a build
+logic of its own, `org.gradle.caching` set to `true` in `gradle.properties` lets another checkout take its compiled
+classes from the build cache.
+
+Limits: the first start of a project imports it in full: the workspace counts from the next start, and the shared
+indexes shorten the first `references` or `rename`, not the import. A workspace is kept only when the daemon ends
+cleanly, so stop it rather than kill it. The daemon reads these settings and variables when it starts: after a change,
+stop it (the next command starts one). See `gabier help status`.
+
 ### An import that is slow because a Maven plugin runs
 
-Words: slow import, import takes long, maven plugin runs at import, frontend-maven-plugin, npm at import, m2e
+Words: maven plugin runs at import, frontend-maven-plugin, corepack, npm at import, front end installed or built, m2e
 
 Ask: two ways to keep jdtls from running the goals of a plugin at import, and the first leaves the `pom.xml` as it is.
 In `.vscode/settings.json`, give jdtls a lifecycle mapping that ignores them:
 `"java.configuration.maven.lifecycleMappings": "config/m2e/mapping.xml"`, a path read against the folder of the project,
 then stop the daemon and start it again (the next command starts one). Or, in the `pom.xml`, a profile that only m2e
 activates (`<activation><property><name>m2e.version</name></property></activation>`) and that sets what skips them.
+For `frontend-maven-plugin` with corepack, ignore `install-node-and-corepack` (the import runs it) and `corepack`,
+`pnpm`, `yarn`, `npm`, `npx` and any other goal of the `pom.xml` (the build runs them): the front end is then neither
+installed nor built. In the profile, set `skip.installnodecorepack`, `skip.corepack`, `skip.pnpm`, `skip.yarn`,
+`skip.npm` and `skip.npx` to `true`.
 
 Before (a plugin describes its goals as to be run, so the import runs them):
 
@@ -181,7 +208,8 @@ After, `config/m2e/mapping.xml`:
 ```xml
 <lifecycleMappingMetadata><pluginExecutions><pluginExecution>
   <pluginExecutionFilter><groupId>com.github.eirslett</groupId><artifactId>frontend-maven-plugin</artifactId>
-    <versionRange>[0,)</versionRange><goals><goal>npm</goal></goals></pluginExecutionFilter>
+    <versionRange>[0,)</versionRange><goals><goal>install-node-and-corepack</goal><goal>corepack</goal>
+    <goal>pnpm</goal><goal>yarn</goal><goal>npm</goal><goal>npx</goal></goals></pluginExecutionFilter>
   <action><ignore/></action>
 </pluginExecution></pluginExecutions></lifecycleMappingMetadata>
 ```

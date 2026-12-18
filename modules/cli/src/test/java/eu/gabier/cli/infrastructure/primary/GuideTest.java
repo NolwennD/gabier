@@ -184,6 +184,28 @@ class GuideTest {
     }
 
     @Test
+    void theAnswerToASlowImportNamesEveryRemedy() {
+        var answered = instructionOf("An import that takes long, or jdtls that is slow to start");
+
+        assertThat(answered)
+                .contains("java.configuration.runtimes", "mise.toml", ".sdkmanrc", "JAVA_HOME")
+                .contains("An import that is slow because a Maven plugin runs")
+                .contains("eclipse.synchronizationTasks", "eclipse.autoBuildTasks")
+                .contains("GABIER_CACHE", "GABIER_IDLE_TIMEOUT", "~/.m2", "~/.gradle");
+    }
+
+    @Test
+    void aFrontEndRunThroughCorepackIsNeitherInstalledNorBuiltAtImport() {
+        var answered = instructionOf("An import that is slow because a Maven plugin runs");
+
+        assertThat(answered)
+                .contains("install-node-and-corepack", "`corepack`")
+                .contains("skip.installnodecorepack", "skip.corepack");
+        assertThat(sectionOf("### An import that is slow because a Maven plugin runs"))
+                .contains("<goal>install-node-and-corepack</goal>", "<goal>corepack</goal>");
+    }
+
+    @Test
     void whatJdtlsDoesNotOfferIsSaidPlainlyAsByHand() {
         var text = GuideTopic.text();
 
@@ -205,5 +227,15 @@ class GuideTest {
                 .filter(section -> section.startsWith(title + "\n"))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no section " + title));
+    }
+
+    /** What {@code gabier help --for} says to do for the section of this title. */
+    private static String instructionOf(String title) {
+        return new Guide(GuideTopic.text())
+                .sections().stream()
+                        .filter(section -> section.title().equals(title))
+                        .findFirst()
+                        .orElseThrow()
+                        .instruction();
     }
 }

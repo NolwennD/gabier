@@ -63,6 +63,15 @@ class GuideQuestionsTest {
                 question(
                         "the import is slow because a maven plugin runs at import",
                         "An import that is slow because a Maven plugin runs"),
+                question("jdtls is slow to start", "An import that takes long, or jdtls that is slow to start"),
+                question("the import takes long", "An import that takes long, or jdtls that is slow to start"),
+                question("pin the JDK of the project", "An import that takes long, or jdtls that is slow to start"),
+                question(
+                        "keep the jdtls cache between two starts",
+                        "An import that takes long, or jdtls that is slow to start"),
+                question(
+                        "the front end is installed with corepack at import",
+                        "An import that is slow because a Maven plugin runs"),
                 // What jdtls does not offer.
                 question("invert this if", "An `if` whose branches must trade places"),
                 // The same task in other words (the review of 04-11-2026), written before the guide was changed.
