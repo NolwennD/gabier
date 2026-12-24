@@ -11,7 +11,7 @@ number of tests run, the number of failures and `BUILD SUCCESSFUL` in the output
 
 ## Prerequisites
 
-- JDK 27 (`.sdkmanrc`) and the wrapper `./gradlew` (Gradle 9.8.2). Run it from the worktree of the ticket when you are in
+- JDK 27 (`.sdkmanrc`) and the wrapper `./gradlew` (Gradle 9.9.4). Run it from the worktree of the ticket when you are in
   one. The module Gradle projects are named after their folder under `modules/`: `:shared`, `:protocol`, `:core`, `:cli`, `:daemon`.
 - The tools of the pre-commit hook are installed with `mise install` (hk, open-java-format); in a new worktree run
   `mise trust` first. The same command installs the pinned jdtls in `~/.local/share/jdtls/<version>` (shared by all

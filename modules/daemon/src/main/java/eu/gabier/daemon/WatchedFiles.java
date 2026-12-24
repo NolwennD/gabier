@@ -174,7 +174,7 @@ final class WatchedFiles {
                 .filter(file -> !now.containsKey(file))
                 .forEach(file -> add(events, file, FileChangeType.Deleted, DELETE));
         known = now;
-        return events;
+        return List.copyOf(events);
     }
 
     /**

@@ -87,7 +87,7 @@ public record RpcRequest(String id, String method, Map<String, String> params) {
             params.put(name.toString(), text);
         });
 
-        return params;
+        return Collections.unmodifiableMap(params);
     }
 
     private static String id(Map<?, ?> request) {

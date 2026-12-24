@@ -19,6 +19,7 @@ import java.io.PrintStream;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -236,7 +237,7 @@ final class ToolCalls {
             var arguments = new LinkedHashMap<String, @Nullable Object>();
             members.forEach((name, value) -> arguments.put(String.valueOf(name), value));
 
-            return arguments;
+            return Collections.unmodifiableMap(arguments);
         }
         if (params.containsKey("arguments")) {
             throw McpFailure.invalidParams("arguments must be an object");
