@@ -1,4 +1,4 @@
-amends "package://github.com/jdx/hk/releases/download/v2.9.0/hk@2.9.0#/Config.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Config.pkl"
 
 // The formatter is run from its native binary (pinned in mise.toml), not through Gradle, to keep the hook fast.
 local openJavaFormat = new Step {
