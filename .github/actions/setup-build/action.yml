@@ -87,9 +87,9 @@ runs:
     # (`install: true`, the post step saves it once the job is done), so it installs them, the jdtls of `mise.toml`
     # included (its `postinstall`), and trusts the checkout for that.
     - name: Install mise and the tools
-      uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
       env:
         MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
       with:
-        version: 2026.12.16
+        version: 2026.12.20
         cache_save_post: true

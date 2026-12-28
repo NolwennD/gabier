@@ -5,7 +5,7 @@ jacoco = "0.8.16"
 archunit = "1.5.1"
 # Checkstyle runs in the Gradle build, in its own configuration, not on a module path: a plain catalog entry, with no line
 # in gradle/modules.properties.
-checkstyle = "14.5.0"
+checkstyle = "14.6.0"
 graalvm-native = "1.1.21"
 # Named after the Java module, which is how java-module-dependencies finds the version of a `requires` (see
 # gradle/modules.properties for the Maven coordinates); org-eclipse-lsp4j also versions org.eclipse.lsp4j.jsonrpc.
