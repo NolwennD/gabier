@@ -149,7 +149,7 @@ class ImportPreferencesTest {
                         new Setting<>(5, Source.VSCODE)));
         assertThat(read.warnings())
                 .containsExactly("java.completion.importOrder is [\"#\", \"java\"] in " + PREFERENCES
-                        + " and [\"java\", \"#\"]" + " in " + VSCODE + ": following " + PREFERENCES);
+                        + " and [\"java\", \"#\"] in " + VSCODE + ": following " + PREFERENCES);
     }
 
     @Test

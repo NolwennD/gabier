@@ -42,7 +42,7 @@ final class UsageException extends GeneratorException {
         return new UsageException(
                 GeneratorException.badRequest(CliErrorKey.USAGE)
                         .message("Invalid position \"" + position
-                                + "\"; expected <line>:<column>, each a number from 1, " + "as in 12:5")
+                                + "\"; expected <line>:<column>, each a number from 1, as in 12:5")
                         .addParameter("arguments", String.join(" ", arguments))
                         .addParameter("position", position),
                 false);

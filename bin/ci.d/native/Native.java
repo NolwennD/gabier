@@ -40,15 +40,15 @@ public final class Native extends Support {
         if (args.length > 0 && args[0].equals("--describe")) {
             System.out.println(
                     "native cli, run alone in an empty directory (version, help, the guide and a question to it,"
-                        + " init-agent in a temporary project, mcp answering server/discover (with its instructions),"
-                        + " tools/list and the guide tool over a pipe, then line by line against a daemon that holds a"
-                        + " call: ping and status answered while it waits, usage error as text and JSON), then against"
-                        + " the real daemon (status, stop, no daemon, stale socket, second daemon, SIGTERM,"
-                        + " diagnostics with no jdtls to start and with the fake language server, diagnostics --watch,"
-                        + " rename, organize-imports, cleanup, extract-variable, extract-method, extract-constant,"
-                        + " extract-field, move-type-to-file, change-signature, move, move-static-member,"
-                        + " move-instance-method, inline and affected-tests included, the daemon started on demand,"
-                        + " start and start --wait)");
+                            + " init-agent in a temporary project, mcp answering server/discover (with its"
+                            + " instructions), tools/list and the guide tool over a pipe, then line by line against a"
+                            + " daemon that holds a call: ping and status answered while it waits, usage error as text"
+                            + " and JSON), then against the real daemon (status, stop, no daemon, stale socket, second"
+                            + " daemon, SIGTERM, diagnostics with no jdtls to start and with the fake language server,"
+                            + " diagnostics --watch, rename, organize-imports, cleanup, extract-variable,"
+                            + " extract-method, extract-constant, extract-field, move-type-to-file, change-signature,"
+                            + " move, move-static-member, move-instance-method, inline and affected-tests included,"
+                            + " the daemon started on demand, start and start --wait)");
             if (skip != null) {
                 System.out.println("skip: " + skip);
             }

@@ -98,7 +98,7 @@ class WaitingCallsTest {
                 assertThat(at(status, "result", "structuredContent", "jdtls")).isEqualTo("starting");
                 assertThat(at(status, "result", "structuredContent", "jdtlsProgress"))
                         .isEqualTo(object(Json.parse(
-                                "{\"phase\":\"importing\",\"message\":\"Build model\"," + "\"spentMillis\":15000}")));
+                                "{\"phase\":\"importing\",\"message\":\"Build model\",\"spentMillis\":15000}")));
                 release.countDown();
             }
         }

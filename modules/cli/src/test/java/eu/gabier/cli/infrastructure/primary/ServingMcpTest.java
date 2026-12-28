@@ -53,7 +53,7 @@ class ServingMcpTest extends CliTest {
     @Test
     void answersTheMessagesOfTheInputOnTheStandardOutputAndNothingElse() throws Exception {
         try (var daemon = daemonAnswering("{}")) {
-            var exit = runWithInput(DISCOVER + "\n" + "{not json" + "\n", "mcp");
+            var exit = runWithInput(DISCOVER + "\n{not json\n", "mcp");
             eventually(() -> !daemon.requests().isEmpty());
 
             assertThat(exit).isZero();

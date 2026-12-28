@@ -661,7 +661,7 @@ class InitAgentTest extends CliTest {
         assertThat(run("init-agent", "--dry-run", "snippet")).isZero();
 
         assertThat(out())
-                .contains("would " + "create "
+                .contains("would create "
                         + Path.of("").toAbsolutePath().resolve("AGENTS.md").normalize() + System.lineSeparator())
                 .doesNotContain(directory.toString());
     }

@@ -87,7 +87,7 @@ public final class FakeProjectBuild implements ProjectBuild {
         asked++;
         if (script.isEmpty()) {
             throw new AssertionError(
-                    "The fake build was not scripted: add the scenario that says what the real server" + " reports");
+                    "The fake build was not scripted: add the scenario that says what the real server reports");
         }
 
         return script.getLast().built();

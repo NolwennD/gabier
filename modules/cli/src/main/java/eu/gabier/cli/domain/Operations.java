@@ -454,9 +454,9 @@ public final class Operations {
                     Parameter.array(
                             "parameters",
                             "the whole new list of parameters, in its order: the name of a parameter to keep, \"<type>"
-                                + " <name>\" to keep it with that type, or \"<type> <name>=<value>\" for one to add,"
-                                + " the value being what the calls get; an empty list leaves the method with no"
-                                + " parameter"),
+                                    + " <name>\" to keep it with that type, or \"<type> <name>=<value>\" for one to"
+                                    + " add, the value being what the calls get; an empty list leaves the method with"
+                                    + " no parameter"),
                     DRY_RUN));
 
     public static final Operation MOVE = new Operation(

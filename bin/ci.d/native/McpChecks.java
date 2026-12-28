@@ -94,7 +94,7 @@ final class McpChecks extends Support {
         boolean guided = answers.get(5)
                         .startsWith(
                                 "{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{\"resultType\":\"complete\",\"content\":[{\"type\":\"text\",\"text\":\"For"
-                                    + " \\\"turn this string concatenation into a text block\\\":")
+                                        + " \\\"turn this string concatenation into a text block\\\":")
                 && answers.get(5).contains("Ask: `cleanup dryRun=true <file> stringConcatToTextBlock`")
                 && !answers.get(5).contains("gabier cleanup")
                 && !answers.get(5).contains("--dry-run")
@@ -139,10 +139,10 @@ final class McpChecks extends Support {
         CountDownLatch release = new CountDownLatch(1);
         String status =
                 "{\"version\":\"0.1\",\"pid\":4242,\"uptimeMillis\":20000,\"project\":\"/work\",\"jdtls\":\"starting\","
-                    + "\"imports\":{\"importOrder\":{\"value\":[\"java\"],\"source\":\"default\"},"
-                    + "\"starThreshold\":{\"value\":99,\"source\":\"default\"},"
-                    + "\"staticStarThreshold\":{\"value\":99,\"source\":\"default\"}},\"jdtlsProgress\":{\"phase\":\"importing\",\"message\":\"Build"
-                    + " model\",\"spentMillis\":15000}}";
+                        + "\"imports\":{\"importOrder\":{\"value\":[\"java\"],\"source\":\"default\"},"
+                        + "\"starThreshold\":{\"value\":99,\"source\":\"default\"},"
+                        + "\"staticStarThreshold\":{\"value\":99,\"source\":\"default\"}},\"jdtlsProgress\":{\"phase\":\"importing\",\"message\":\"Build"
+                        + " model\",\"spentMillis\":15000}}";
         String meta = "\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\","
                 + "\"io.modelcontextprotocol/clientCapabilities\":{}}";
         try (ServerSocketChannel listener = ServerSocketChannel.open(StandardProtocolFamily.UNIX)) {
